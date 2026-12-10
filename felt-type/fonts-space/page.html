@@ -59,6 +59,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .stage[data-sense="visual"] .mark:not(.m-visual), .stage[data-sense="auditory"] .mark:not(.m-auditory), .stage[data-sense="haptic"] .mark:not(.m-haptic),
 .stage[data-sense="olfactory"] .mark:not(.m-olfactory), .stage[data-sense="gustatory"] .mark:not(.m-gustatory) { display: none; }
 .mark { position: absolute; pointer-events: none; }
+/* marks only show in the spotlight for one sense */
+.stage[data-sense="off"] .mark, .ctx-row .mark { display: none; }
 /* smell: wavy lines drifting up */
 .m-olfactory { bottom: 88%; font: 300 0.42em/1 var(--display); transform: translateX(-50%) rotate(90deg) scaleX(1.5); opacity: 0.7; }
 /* sound: rings rippling out */
@@ -287,7 +289,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 
   <div class="senses" role="group" aria-label="Show one sense">
     <span class="label">Senses</span>
-    <button class="sense" data-sense="all" aria-pressed="true">All</button>
+    <button class="sense" data-sense="off" aria-pressed="true">Off</button>
     <button class="sense" data-sense="visual" aria-pressed="false">Sight</button>
     <button class="sense" data-sense="auditory" aria-pressed="false">Sound</button>
     <button class="sense" data-sense="haptic" aria-pressed="false">Touch</button>
@@ -295,7 +297,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
     <button class="sense" data-sense="gustatory" aria-pressed="false">Taste</button>
     <span class="sense-note" id="sense-note"></span>
   </div>
-  <div class="stage" id="stage" data-sense="all" aria-live="polite"></div>
+  <div class="stage" id="stage" data-sense="off" aria-live="polite"></div>
   <div class="alts" id="alts"></div>
 
   <section class="context" aria-labelledby="ctx-h">
@@ -1415,16 +1417,11 @@ function senses(box, w) {
   g.querySelectorAll('.mark').forEach(m => m.remove());
   box.querySelector('.fp')?.remove();
   if (!s) return;
-  // the fingerprint: five small bars under the word
-  const fp = el('span', 'fp');
-  fp.title = SENSE_KEYS.map(k => `${SENSE_NAMES[k]} ${Math.round(s[k] * 100)}`).join(' · ') + ` · pleasant ${Math.round(s.valence * 100)} · energy ${Math.round(s.arousal * 100)}`;
-  SENSE_KEYS.forEach(k => { const i = el('i'); i.style.height = `${Math.max(1, s[k] * 20)}px`; fp.append(i); });
-  box.append(fp);
   // marks for the strongest senses (at most two), stronger scores draw more of them
   const strong = SENSE_KEYS.filter(k => s[k] >= LIT).sort((a, b) => s[b] - s[a]);
   SENSE_KEYS.forEach(k => box.classList.toggle('s-' + k, s[k] >= LIT));
   const r = Felt.rng(seedOf(w) + 3);
-  for (const k of strong.slice(0, 2)) {
+  for (const k of strong) {
     const amt = s[k];
     if (k === 'olfactory') for (let i = 0; i < Math.round(2 + 2 * amt); i++) {
       const m = el('span', 'mark m-olfactory'); m.textContent = '~';
@@ -1465,7 +1462,6 @@ function ctxWord(text, m) {
   const feel = m.fx ? { fx: m.fx.split('.')[0], v: +(m.fx.split('.')[1] || 0) } : feelOf(m.meaning);
   if (feel) g.replaceChildren(Felt.buildCore(text, feel.fx, feel.v, STRENGTH, seedOf(text + m.meaning)));
   cap.textContent = `means “${m.meaning}”${font ? ' · ' + font : ''}${feel ? ' · ' + feel.fx : ''}`;
-  senses(box, m.meaning);
   return box;
 }
 function showContext(k) {
@@ -1659,7 +1655,7 @@ function buildProof() {
 
 Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json()), fetch('senses.json').then(r => r.json()).catch(() => null)]).then(([d, m, sn]) => {
   DATA = d; MATCH = m; SENSES = sn;
-  $('sense-note').textContent = !sn ? 'Sense scores did not load.' : sn.standin ? 'Sense scores: stand-ins until the fine-tuned model’s scores arrive.' : 'Sense scores: fine-tuned Qwen2.5-1.5B.';
+  $('sense-note').textContent = !sn ? 'Sense scores did not load.' : sn.standin ? 'Pick a sense to see which words carry it. Scores are rough stand-ins until the fine-tuned model’s arrive.' : 'Pick a sense to see which words carry it. Scores: fine-tuned Qwen2.5-1.5B.';
   buildMap(); buildProof(); setLine(); buildContext();
 }).catch(() => { $('stage').textContent = 'The font data did not load. Reload the page to try again.'; });
 </script>
