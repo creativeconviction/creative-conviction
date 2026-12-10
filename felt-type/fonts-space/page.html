@@ -91,6 +91,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .alt .g { font-size: 34px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .alt .n { color: var(--mute); text-transform: uppercase; font-size: 11px; display: flex; justify-content: space-between; gap: 8px; }
 
+/* context: the same word in two sentences */
+section.context { margin-top: 70px; }
+.ctx-pick { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 10px 0 18px; }
+.ctx-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.12em 0.3em; font-size: clamp(32px, 4.6vw, 68px); line-height: 1.15; padding: 22px 0 18px; border-top: 0.5px solid var(--mute); }
+.ctx-row .plain { font-family: var(--display); color: var(--mute); font-weight: 300; padding-bottom: calc(11px * 1.3 + 32px); }
+.ctx-row .word { cursor: default; }
+.ctx-row .fam { text-transform: none; letter-spacing: 0.02em; }
+.ctx-tag { font: 700 12px var(--type); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); width: 100%; }
+
 /* 2. the map */
 section.map { margin-top: 80px; }
 .mapbar { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin-bottom: 12px; }
@@ -288,6 +297,13 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   </div>
   <div class="stage" id="stage" data-sense="all" aria-live="polite"></div>
   <div class="alts" id="alts"></div>
+
+  <section class="context" aria-labelledby="ctx-h">
+    <span class="label" id="ctx-h">Same word, different meaning</span>
+    <div class="ctx-pick" id="ctx-pick"></div>
+    <div id="ctx"></div>
+    <p class="sense-note" style="margin-left:0">The meaning of each highlighted word in these examples is written in for the demo. Its typeface, motion and senses then follow that meaning, not the spelling.</p>
+  </section>
 
   <section class="map" aria-labelledby="map-h">
     <div class="mapbar">
@@ -1428,8 +1444,53 @@ function senses(box, w) {
     }
   }
 }
-document.querySelectorAll('.sense').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.sense').forEach(x => x.setAttribute('aria-pressed', x === b));
+// ---------- context: the same word means different things ----------
+// Each highlighted word is styled as its meaning in that sentence: the meaning word picks the font,
+// the feeling and the senses. fx overrides the feeling where the meaning word has none.
+const CONTEXT = [
+  { word: 'cold', a: { s: 'the coffee is cold', meaning: 'chilly', tag: 'temperature' }, b: { s: 'she was cold to me', meaning: 'aloof', tag: 'unfriendly' } },
+  { word: 'sharp', a: { s: 'a sharp knife', meaning: 'razor', tag: 'cutting edge' }, b: { s: 'a sharp mind', meaning: 'brilliant', tag: 'clever' } },
+  { word: 'heavy', a: { s: 'the heavy rain', meaning: 'downpour', tag: 'lots of water' }, b: { s: 'a heavy heart', meaning: 'sorrowful', tag: 'sad' } },
+  { word: 'loud', a: { s: 'a loud crash', meaning: 'thunderous', tag: 'noise' }, b: { s: 'a loud shirt', meaning: 'flashy', tag: 'bright colours' } },
+  { word: 'sweet', a: { s: 'the soup smells sweet', meaning: 'sugary', tag: 'taste', fx: 'gross.1' }, b: { s: 'she has a sweet smile', meaning: 'tender', tag: 'kind' } },
+];
+function ctxWord(text, m) {
+  const box = el('span', 'word');
+  const g = el('span', 'glyphs'); g.textContent = text;
+  const cap = el('span', 'fam');
+  box.append(g, cap);
+  const picks = lookup(m.meaning);
+  const font = picks ? fam(picks[0]) : null;
+  if (font) { loadFonts([font], text); g.style.fontFamily = css(font); }
+  const feel = m.fx ? { fx: m.fx.split('.')[0], v: +(m.fx.split('.')[1] || 0) } : feelOf(m.meaning);
+  if (feel) g.replaceChildren(Felt.buildCore(text, feel.fx, feel.v, STRENGTH, seedOf(text + m.meaning)));
+  cap.textContent = `means “${m.meaning}”${font ? ' · ' + font : ''}${feel ? ' · ' + feel.fx : ''}`;
+  senses(box, m.meaning);
+  return box;
+}
+function showContext(k) {
+  const c = CONTEXT[k];
+  document.querySelectorAll('#ctx-pick button').forEach((b, i) => b.setAttribute('aria-pressed', i === k));
+  $('ctx').replaceChildren(...['a', 'b'].map(side => {
+    const m = c[side];
+    const row = el('div', 'ctx-row');
+    const tag = el('span', 'ctx-tag'); tag.textContent = `${c.word} → ${m.tag}`;
+    row.append(tag);
+    for (const w of m.s.split(' ')) {
+      if (w === c.word) row.append(ctxWord(w, m));
+      else { const p = el('span', 'plain'); p.textContent = w; row.append(p); }
+    }
+    return row;
+  }));
+}
+function buildContext() {
+  const pick = $('ctx-pick');
+  CONTEXT.forEach((c, k) => { const b = el('button', 'sense'); b.textContent = c.word; b.addEventListener('click', () => showContext(k)); pick.append(b); });
+  showContext(0);
+}
+
+document.querySelectorAll('.senses .sense').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.senses .sense').forEach(x => x.setAttribute('aria-pressed', x === b));
   $('stage').dataset.sense = b.dataset.sense;
 }));
 document.addEventListener('pointerover', e => {
@@ -1599,6 +1660,6 @@ function buildProof() {
 Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json()), fetch('senses.json').then(r => r.json()).catch(() => null)]).then(([d, m, sn]) => {
   DATA = d; MATCH = m; SENSES = sn;
   $('sense-note').textContent = !sn ? 'Sense scores did not load.' : sn.standin ? 'Sense scores: stand-ins until the fine-tuned model’s scores arrive.' : 'Sense scores: fine-tuned Qwen2.5-1.5B.';
-  buildMap(); buildProof(); setLine();
+  buildMap(); buildProof(); setLine(); buildContext();
 }).catch(() => { $('stage').textContent = 'The font data did not load. Reload the page to try again.'; });
 </script>
