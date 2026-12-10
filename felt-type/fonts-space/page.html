@@ -57,7 +57,8 @@ select { font: inherit; color: var(--ink); background: var(--paper); border: 1px
 .pt { position: absolute; transform: translate(-50%, -50%); font-size: 22px; line-height: 1; color: var(--dot); transition: left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1), color .3s, font-size .3s; white-space: nowrap; cursor: default; }
 .pt.hit { color: var(--hot); font-size: 40px; z-index: 2; }
 .pt.hit::after { content: attr(data-rank); position: absolute; top: -0.4em; right: -0.7em; font: 700 11px var(--type); color: var(--mute); }
-.axis { position: absolute; z-index: 3; font: 700 13px var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 2px; padding: 4px 9px; pointer-events: none; white-space: nowrap; }
+.axis { position: absolute; z-index: 4; font: 700 13px var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 2px; padding: 5px 10px; white-space: nowrap; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.axis:hover { background: var(--ink); color: var(--paper); }
 .axis.x-lo { left: 12px; top: 50%; transform: translateY(-50%); }
 .axis.x-hi { right: 12px; top: 50%; transform: translateY(-50%); }
 .axis.y-hi { left: 50%; top: 12px; transform: translateX(-50%); }
@@ -116,8 +117,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   <section class="map" aria-labelledby="map-h">
     <div class="mapbar">
       <span class="label" id="map-h">All 619 fonts</span>
-      <label><span class="label">Across</span><select id="ax"></select></label>
-      <label><span class="label">Up</span><select id="ay"></select></label>
+      <span class="label">Click any axis label to change it</span>
     </div>
     <div class="mapwrap" id="map"></div>
   </section>
@@ -228,19 +228,29 @@ document.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click',
 
 // ---------- 2. the map ----------
 let pts = [];
+// Each end of each axis is its own feeling: across runs from END.xlo to END.xhi, up from END.ylo to END.yhi.
+const END = { xlo: 'Calm', xhi: 'Loud', ylo: 'Business', yhi: 'Playful' };
+const ARROW = { xlo: t => `← ${t} ▾`, xhi: t => `${t} → ▾`, yhi: t => `↑ ${t} ▾`, ylo: t => `↓ ${t} ▾` };
 function buildMap() {
   const map = $('map');
   const good = DATA.tags.filter(t => DATA.report[t] && DATA.report[t].probe !== undefined).sort((a, b) => DATA.report[b].probe - DATA.report[a].probe);
-  for (const s of [$('ax'), $('ay')]) for (const t of good) { const o = el('option'); o.value = t; o.textContent = t; s.append(o); }
-  $('ax').value = good.includes('Loud') ? 'Loud' : good[0];
-  $('ay').value = good.includes('Playful') ? 'Playful' : good[1];
+  for (const k in END) if (!good.includes(END[k])) END[k] = good[Object.keys(END).indexOf(k)];
   loadFonts(DATA.fonts.map(f => f.family), 'Aa');
   pts = DATA.fonts.map((f, i) => {
     const p = el('span', 'pt'); p.textContent = 'Aa'; p.style.fontFamily = css(f.family); p.dataset.i = i;
     map.append(p); return p;
   });
   map.prepend(el('span', 'cross h'), el('span', 'cross v'));
-  for (const cls of ['x-lo', 'x-hi', 'y-hi', 'y-lo']) map.append(el('span', 'axis ' + cls));
+  const NAMES = { xlo: 'Left end of the across axis', xhi: 'Right end of the across axis', yhi: 'Top end of the up axis', ylo: 'Bottom end of the up axis' };
+  for (const k of ['xlo', 'xhi', 'yhi', 'ylo']) {
+    const sel = el('select', 'axis ' + k.replace(/^(x|y)/, '$1-'));
+    sel.id = 'end-' + k;
+    sel.setAttribute('aria-label', NAMES[k]);
+    for (const t of good) { const o = el('option'); o.value = t; o.textContent = ARROW[k](t); sel.append(o); }
+    sel.value = END[k];
+    sel.addEventListener('change', () => { END[k] = sel.value; place(); });
+    map.append(sel);
+  }
   for (const cls of ['tl', 'tr', 'bl', 'br']) map.append(el('span', 'quad ' + cls));
   const mw = el('span', 'mapword'); mw.id = 'mapword'; document.querySelector('.mapbar').append(mw);
   const tip = el('span', 'tip'); tip.hidden = true; tip.id = 'tip'; map.append(tip);
@@ -248,31 +258,29 @@ function buildMap() {
     const p = e.target.closest('.pt');
     if (!p) { tip.hidden = true; return; }
     const i = +p.dataset.i, f = DATA.fonts[i], r = map.getBoundingClientRect();
-    tip.textContent = `${f.family} · ${$('ax').value} ${Math.round(DATA.scores[i][DATA.tags.indexOf($('ax').value)])} · ${$('ay').value} ${Math.round(DATA.scores[i][DATA.tags.indexOf($('ay').value)])}`;
+    const v = t => Math.round(DATA.scores[i][DATA.tags.indexOf(t)]);
+    tip.textContent = `${f.family} · ` + [...new Set(Object.values(END))].map(t => `${t} ${v(t)}`).join(' · ');
     tip.hidden = false;
     tip.style.left = Math.min(r.width - tip.offsetWidth - 8, e.clientX - r.left + 14) + 'px';
     tip.style.top = (e.clientY - r.top + 14) + 'px';
   });
-  $('ax').addEventListener('change', place); $('ay').addEventListener('change', place);
   place();
 }
 function place() {
-  const xi = DATA.tags.indexOf($('ax').value), yi = DATA.tags.indexOf($('ay').value);
-  const xs = DATA.scores.map(s => s[xi]), ys = DATA.scores.map(s => s[yi]);
+  const col = t => DATA.scores.map(s => s[DATA.tags.indexOf(t)]);
+  // position = how much more of the far end than the near end (or just the far end, if both ends match)
+  const axis = (lo, hi) => { const h = col(hi); if (lo === hi) return h; const l = col(lo); return h.map((v, i) => v - l[i]); };
   // rank-normalise so fonts spread evenly across the map
   const rank = a => { const o = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]); const r = new Array(a.length); o.forEach(([, i], k) => r[i] = k / (a.length - 1)); return r; };
-  const rx = rank(xs), ry = rank(ys);
+  const rx = rank(axis(END.xlo, END.xhi)), ry = rank(axis(END.ylo, END.yhi));
   pts.forEach((p, i) => { p.style.left = `${4 + rx[i] * 92}%`; p.style.top = `${96 - ry[i] * 88}%`; });
-  const q = s => $('map').querySelector(s);
-  const X = $('ax').value, Y = $('ay').value;
-  q('.x-lo').textContent = `← less ${X}`;
-  q('.x-hi').textContent = `more ${X} →`;
-  q('.y-hi').textContent = `↑ more ${Y}`;
-  q('.y-lo').textContent = `↓ less ${Y}`;
-  q('.quad.tl').textContent = `Less ${X}\nMore ${Y}`;
-  q('.quad.tr').textContent = `More ${X}\nMore ${Y}`;
-  q('.quad.bl').textContent = `Less ${X}\nLess ${Y}`;
-  q('.quad.br').textContent = `More ${X}\nLess ${Y}`;
+  const q = sel => $('map').querySelector(sel);
+  const name = (lo, hi, end) => lo === hi ? (end === 'hi' ? `More ${hi}` : `Less ${hi}`) : (end === 'hi' ? hi : lo);
+  const L = name(END.xlo, END.xhi, 'lo'), R = name(END.xlo, END.xhi, 'hi'), T = name(END.ylo, END.yhi, 'hi'), B = name(END.ylo, END.yhi, 'lo');
+  q('.quad.tl').textContent = `${L}\n+ ${T}`;
+  q('.quad.tr').textContent = `${R}\n+ ${T}`;
+  q('.quad.bl').textContent = `${L}\n+ ${B}`;
+  q('.quad.br').textContent = `${R}\n+ ${B}`;
   for (const c of ['tl', 'tr', 'bl', 'br']) q('.quad.' + c).style.whiteSpace = 'pre';
 }
 function highlight(word, picks) {
