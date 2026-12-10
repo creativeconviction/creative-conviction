@@ -25,6 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PORT = int(os.environ.get("PORT", "8000"))
 QUAD_URL = "https://app.quadrillion.ai/v1/models/rayouf/qwen-word-affect-senses/predict"
+IRONY_URL = "https://app.quadrillion.ai/v1/models/rayouf/word-feel-irony/predict"  # experimental
 QUAD_KEY = os.environ.get("QUADRILLION_KEY", "")
 MOCK = os.environ.get("MOCK") == "1"  # offline rehearsal: fake scores and meanings
 MODEL = "claude-opus-5-5"
@@ -61,6 +62,35 @@ def quad_scores(text):
     if isinstance(data, dict):  # tolerate {"words": [...]} or {"predictions": [...]}
         data = data.get("words") or data.get("predictions") or data.get("output") or []
     return data
+
+# ---------------------------------------------------------------- irony (experimental, still weak)
+def _num(d, *keys):
+    for k in keys:
+        if isinstance(d.get(k), (int, float)):
+            return float(d[k])
+    return None
+
+def irony(text):
+    """Sentence-level irony estimate from the separate experimental model. Returns None if unavailable."""
+    if MOCK:
+        return {"probability": 0.5, "type": "mock", "cues": []}
+    req = urllib.request.Request(IRONY_URL, data=json.dumps({"text": text}).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {QUAD_KEY}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read())
+    ir = data.get("irony") if isinstance(data, dict) else None
+    if not isinstance(ir, dict):
+        return None
+    p = _num(ir, "probability", "prob", "p_ironic", "score", "ironic")
+    t = ir.get("type") or ir.get("label") or ir.get("irony_type") or ""
+    raw = ir.get("cues") or ir.get("contrast_cues") or ir.get("contrast") or ir.get("cue_words") or []
+    cues = []
+    for c in raw if isinstance(raw, list) else []:
+        if isinstance(c, str):
+            cues.append(c)
+        elif isinstance(c, dict):
+            cues.append(str(c.get("word") or c.get("text") or ""))
+    return {"probability": p, "type": str(t)[:40], "cues": [c for c in cues if c][:6]}
 
 # ---------------------------------------------------------------- Claude: meaning in context
 SYSTEM = """You read one short sentence and say what each content word means in THIS sentence.
@@ -137,8 +167,8 @@ def pick_sense(word, scores):
     return best and {"meaning": best[1], "gloss": best[2]}
 
 def read(text):
-    with ThreadPoolExecutor(2) as pool:
-        fq, fm = pool.submit(quad_scores, text), pool.submit(meanings, text)
+    with ThreadPoolExecutor(3) as pool:
+        fq, fm, fi = pool.submit(quad_scores, text), pool.submit(meanings, text), pool.submit(irony, text)
         out, errors = [], {}
         try:
             scores = fq.result()
@@ -150,6 +180,10 @@ def read(text):
             means = fm.result()
         except Exception as e:
             means, errors["meaning"] = [], f"Claude: {getattr(e, 'message', e)}"
+        try:
+            ir = fi.result()
+        except Exception:
+            ir = None  # not published yet, or no access: the page just leaves it out
     # line everything up on the sentence's own words
     byword = {}
     for s in scores or []:
@@ -177,7 +211,7 @@ def read(text):
             if ps:
                 item.update(ps, by="scores")
         out.append(item)
-    return {"words": out, "errors": errors}
+    return {"words": out, "errors": errors, "irony": ir}
 
 # ---------------------------------------------------------------- HTTP
 class Handler(SimpleHTTPRequestHandler):

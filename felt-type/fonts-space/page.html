@@ -97,6 +97,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 section.context { margin-top: 70px; }
 .live { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 12px 0 26px; }
 .live-in { flex: 1 1 260px; min-width: 0; font: 400 20px var(--type); color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--mute); padding: 6px 2px; }
+.live-l { font: 700 11px var(--type); text-transform: uppercase; letter-spacing: 0.08em; }
+.irony { width: 100%; font: 400 11px var(--type); text-transform: uppercase; letter-spacing: 0.08em; color: var(--mute); padding-top: 4px; }
+.irony b { color: var(--ink); }
+.live .word.cue .glyphs { text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 0.12em; }
+.live .plain.cue { text-decoration: underline wavy; text-decoration-thickness: 1.5px; }
+.clash-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 14px; }
+.clash-form .live-in { flex: 0 1 220px; }
 .live-in:focus { outline: none; border-bottom-color: var(--ink); }
 #live-out { width: 100%; }
 .live .ctx-row .word { position: relative; }
@@ -326,22 +333,27 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   <section class="context" aria-labelledby="ctx-h">
     <span class="label" id="ctx-h">Same word, different meaning</span>
     <form class="live" id="live" hidden>
-      <input class="live-in" id="live-a" value="the coffee is cold" maxlength="200" autocomplete="off" spellcheck="false" aria-label="First sentence">
-      <input class="live-in" id="live-b" value="she was cold to me" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Second sentence">
+      <label class="live-l" for="live-a">Sentence 1</label><input class="live-in" id="live-a" value="the coffee is cold" maxlength="200" autocomplete="off" spellcheck="false" >
+      <label class="live-l" for="live-b">Sentence 2</label><input class="live-in" id="live-b" value="she was cold to me" maxlength="200" autocomplete="off" spellcheck="false" >
       <button class="link" id="live-go" type="submit">Read them</button>
       <span class="sense-note" id="live-note" style="margin-left:0"></span>
       <div id="live-out"></div>
     </form>
     <div class="ctx-pick" id="ctx-pick"></div>
     <div id="ctx"></div>
-    <p class="sense-note" style="margin-left:0">The meaning of each highlighted word in these examples is written in for the demo. Its typeface, motion and senses then follow that meaning, not the spelling.</p>
+    <p class="sense-note" style="margin-left:0">The two boxes are live: the word model scores every word and picks the meaning. The buttons are pre-written examples. Either way, the typeface and motion follow the meaning, not the spelling.</p>
   </section>
 
   <section class="clash" aria-labelledby="clash-h">
     <span class="label" id="clash-h">Words that fight</span>
+    <form class="clash-form" id="clash-form">
+      <input class="live-in" id="clash-a" value="deafening" maxlength="30" autocomplete="off" spellcheck="false" aria-label="First word">
+      <input class="live-in" id="clash-b" value="silence" maxlength="30" autocomplete="off" spellcheck="false" aria-label="Second word">
+      <button class="link" type="submit">Make them fight</button>
+    </form>
     <div class="ctx-pick" id="clash-pick"></div>
     <div id="clash"></div>
-    <p class="sense-note" style="margin-left:0">Oxymorons chosen for the demo. Each word picks its own typeface and motion; the pair collides because their meanings pull in opposite directions.</p>
+    <p class="sense-note" style="margin-left:0">Type any two words, or pick an oxymoron. Each word picks its own typeface and motion; the pair collides because their meanings pull in opposite directions.</p>
   </section>
 
   <section class="map" aria-labelledby="map-h">
@@ -1519,6 +1531,7 @@ function showContext(k) {
 // ---------- live: write two sentences, read them now ----------
 // Only when the page is served by server.py: it asks the fine-tuned word model (Quadrillion) for scores
 // and Claude for what each word means here. Nothing typed is stored.
+let LIVE = false;
 const NUMS = [['valence', 'feel'], ['arousal', 'energy'], ['haptic', 'touch'], ['gustatory', 'taste']];
 function numsOf(sc, other) {
   const d = el('span', 'nums');
@@ -1537,6 +1550,13 @@ function liveRow(res, twin) {
   const tag = el('span', 'ctx-tag');
   tag.textContent = shown.map(w => w.meaning === w.word.toLowerCase() ? w.word : `${w.word} → ${w.meaning}${w.gloss ? ` (${w.gloss})` : ''}`).join('   ') || ' ';
   row.append(tag);
+  const ir = res.irony, cues = new Set(((ir && ir.cues) || []).map(c => c.toLowerCase()));
+  if (ir && typeof ir.probability === 'number') {
+    const line = el('span', 'irony');
+    const b = el('b'); b.textContent = `irony test: ${Math.round(ir.probability * 100)}% likely ironic${ir.type ? ' · ' + ir.type.replace(/_/g, ' ') : ''}`;
+    line.append(b, ' · experimental model, still weak — not used to style the words');
+    row.append(line);
+  }
   for (const w of res.words) {
     const other = twin && twin.words.find(t => t.word.toLowerCase() === w.word.toLowerCase());
     if (w.meaning && !STOP.has(w.word.toLowerCase()) && (lookup(w.meaning) || feelOf(w.meaning))) {
@@ -1544,9 +1564,11 @@ function liveRow(res, twin) {
       const cap = box.querySelector('.fam');
       cap.textContent = cap.textContent.replace(/^means “[^”]*”( · )?/, '');
       box.append(numsOf(w.scores, other && other.scores));
+      if (cues.has(w.word.toLowerCase())) box.classList.add('cue');
       row.append(box);
     } else {
       const p = el('span', 'plain'); p.textContent = w.word;
+      if (cues.has(w.word.toLowerCase())) p.classList.add('cue');
       row.append(p);
     }
   }
@@ -1565,7 +1587,7 @@ async function liveRead(ev) {
   } catch (e) { note.textContent = 'The live server is not answering.'; }
 }
 fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"text":""}' })
-  .then(r => { if (r.ok) { $('live').hidden = false; $('live').addEventListener('submit', liveRead); } }).catch(() => {});
+  .then(r => { if (r.ok) { LIVE = true; $('live').hidden = false; $('live').addEventListener('submit', liveRead); } }).catch(() => {});
 
 // ---------- clash: oxymorons ----------
 // Each word is styled on its own; fx fills in where a word has no feeling, or where its own would blur the contrast.
@@ -1585,14 +1607,29 @@ function clashWord(x, side) {
   cap.textContent = [picks ? fam(picks[0]) : null, f].filter(Boolean).join(' · ');
   return box;
 }
-function showClash(k) {
-  const c = CLASH[k];
+function showClash(k, custom) {
+  const c = custom || CLASH[k];
   document.querySelectorAll('#clash-pick button').forEach((b, i) => b.setAttribute('aria-pressed', i === k));
+  if (!custom) { $('clash-a').value = c.a.w; $('clash-b').value = c.b.w; }
   const stage = el('div', 'clash-stage');
   stage.append(clashWord(c.a, 'left'), el('span', 'clash-line'), clashWord(c.b, 'right'));
-  const tag = el('p', 'clash-tag'); tag.textContent = `${c.a.w} ↔ ${c.b.w} · ${c.tag}`;
+  const tag = el('p', 'clash-tag'); tag.textContent = `${c.a.w} ↔ ${c.b.w}${c.tag ? ' · ' + c.tag : ''}`;
   $('clash').replaceChildren(stage, tag);
+  // with the live server: the word model's feeling scores for each word, side by side
+  if (LIVE) fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `${c.a.w} ${c.b.w}` }) })
+    .then(r => r.json()).then(res => {
+      const [x, y] = res.words; if (!x || !y || !x.scores || !y.scores || $('clash').firstChild !== stage) return;
+      const n = v => Math.round(v * 100);
+      const m = el('p', 'clash-tag'); m.style.fontWeight = 400; m.style.paddingTop = '4px';
+      m.textContent = `word model · feel ${n(x.scores.valence)} vs ${n(y.scores.valence)} · energy ${n(x.scores.arousal)} vs ${n(y.scores.arousal)}`;
+      $('clash').append(m);
+    }).catch(() => {});
 }
+$('clash-form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const a = $('clash-a').value.trim().split(/\s+/)[0] || '', b = $('clash-b').value.trim().split(/\s+/)[0] || '';
+  if (a && b) showClash(-1, { a: { w: a }, b: { w: b } });
+});
 function buildClash() {
   const pick = $('clash-pick');
   CLASH.forEach((c, k) => { const b = el('button', 'sense'); b.textContent = `${c.a.w} ${c.b.w}`; b.addEventListener('click', () => showClash(k)); pick.append(b); });
