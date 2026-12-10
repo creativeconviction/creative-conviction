@@ -23,7 +23,7 @@
 **How the font is picked:**
 "First, a small program typed out all 619 Google Fonts as pictures, one per font. CLIP can only look at pictures, so a font has to become an image before it can be compared. Every picture shows the same two made-up words, Handgloves and Rafgenduks. I used made-up words on purpose, because if I had written a real word like monster, the AI would react to the meaning of monster instead of the shape of the letters.
 
-Then CLIP looked at those pictures. CLIP is an AI from OpenAI that learned from 400 million pictures with their captions. It can put pictures and words on the same map, so a drippy, messy font ends up near the words 'a stinky font'. Each word simply gets the font sitting closest to it. That's why stinky is in something rough and velvet is in something soft."
+Then CLIP looked at those pictures. CLIP is an AI from OpenAI that learned from 400 million pictures with their captions. It puts pictures and words into one shared embedding space, which is a kind of map it learned by itself from all those captioned images. Nobody drew this map by hand. Things that go together end up close, so a drippy, messy font lands near the words 'a stinky font'. Each word simply gets the font sitting closest to it. That's why stinky is in something rough and velvet is in something soft."
 
 **Click a word** to show the grid of fonts under it.
 "These are the eight fonts closest to the word. The first one is used, and the rest are runners-up."
@@ -95,8 +95,9 @@ To be honest about it, the fonts in parts 1 to 3 still come from untrained CLIP.
 ## If someone asks
 - **Is it pre-made?** No. It runs live on my laptop, so type anything.
 - **What is CLIP?** An AI from OpenAI that learned from 400 million captioned pictures, so it can compare pictures and words on one map.
+- **What's the map called?** A shared embedding space. CLIP turns every picture and word into a list of numbers (an embedding), and similar things end up close together. It learned this from the captioned images, not from anyone mapping words by hand.
 - **How is "closest" measured?** Every picture and word becomes an arrow. Arrows pointing the same way are close. The number for that is called cosine similarity, and there's a diagram in References.
 - **Who tagged the motion word list?** It's a word list I put together while building Felt Type, not a study. That's why the live parts let Claude choose instead.
 - **Does your Quadrillion model pick the font?** No. It scores what a word makes you feel and sense. On the page it draws the sense marks, shows the numbers, and picks a word's meaning if Claude isn't available.
 - **Why is the irony model weak?** There isn't much good training data for sarcasm, and it's genuinely hard. A reasoning model does better for now.
-- **What does 0.56 mean?** The AI and people put the fonts in a fairly similar order. Zero would be a coin flip and one would be perfect agreement.
+- **What does 0.56 mean? Is it 56%?** No, it's a rank correlation, not a percentage. It means the AI ranks fonts in a fairly similar order to people: zero would be random and one would be identical. Roughly, that's agreeing with people on about 7 out of 10 pairs of fonts, compared with about 5½ out of 10 for untrained CLIP.
