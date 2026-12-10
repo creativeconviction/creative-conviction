@@ -97,6 +97,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 section.context { margin-top: 70px; }
 .live { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 12px 0 26px; }
 .live-in { flex: 1 1 260px; min-width: 0; font: 400 20px var(--type); color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--mute); padding: 6px 2px; }
+.live .break { flex-basis: 100%; height: 0; }
+#live-pick { max-width: 100%; }
+.cta { font: 700 13px var(--type); text-transform: uppercase; letter-spacing: 0.08em; color: var(--paper); background: var(--ink); border: 0; border-radius: 2px; padding: 12px 22px; cursor: pointer; }
+.cta:hover { opacity: 0.85; }
+.cta:disabled { opacity: 0.5; cursor: progress; }
 .live-l { font: 700 11px var(--type); text-transform: uppercase; letter-spacing: 0.08em; }
 .irony { width: 100%; font: 400 11px var(--type); text-transform: uppercase; letter-spacing: 0.08em; color: var(--mute); padding-top: 4px; }
 .irony b { color: var(--ink); }
@@ -346,9 +351,33 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   <section class="context" aria-labelledby="ctx-h">
     <span class="label" id="ctx-h">Same word, different meaning</span>
     <form class="live" id="live" hidden>
+      <label class="live-l" for="live-pick">Try</label>
+      <select id="live-pick">
+        <option value="">Type your own…</option>
+        <optgroup label="Ironic vs sincere">
+          <option value="Wonderful, the printer jammed right before my deadline|Wonderful, the printer finally works before my deadline">Wonderful, the printer jammed…</option>
+          <option value="What a relief, the backup deleted the only copy we had|What a relief, the backup saved the only copy we had">What a relief, the backup deleted…</option>
+          <option value="Perfect, it started pouring on our picnic|Perfect, the sun came out for our picnic">Perfect, it started pouring…</option>
+          <option value="I just love waiting on hold for an hour|I just love watching the sun come up">I just love waiting on hold…</option>
+          <option value="Thanks a lot for eating my lunch|Thanks a lot for making my lunch">Thanks a lot for eating my lunch</option>
+          <option value="Oh great, another Monday morning meeting|Great news, the meeting is cancelled">Oh great, another Monday meeting</option>
+          <option value="Nice parking job, you took three spaces|Nice parking job, perfectly between the lines">Nice parking job…</option>
+          <option value="Clearly the smartest plan we have ever had, said no one|This is the smartest plan we have ever had">…said no one</option>
+        </optgroup>
+        <optgroup label="Same word, different meaning">
+          <option value="the coffee is cold|she was cold to me">cold</option>
+          <option value="a sharp knife|a sharp mind">sharp</option>
+          <option value="the heavy rain|a heavy heart">heavy</option>
+          <option value="a loud crash|a loud shirt">loud</option>
+          <option value="the soup smells sweet|she has a sweet smile">sweet</option>
+          <option value="a bright lamp|a bright student">bright</option>
+          <option value="a warm bath|a warm welcome">warm</option>
+        </optgroup>
+      </select>
+      <span class="break"></span>
       <label class="live-l" for="live-a">Sentence 1</label><input class="live-in" id="live-a" value="the coffee is cold" maxlength="200" autocomplete="off" spellcheck="false" >
       <label class="live-l" for="live-b">Sentence 2</label><input class="live-in" id="live-b" value="she was cold to me" maxlength="200" autocomplete="off" spellcheck="false" >
-      <button class="link" id="live-go" type="submit">Read them</button>
+      <button class="cta" id="live-go" type="submit">Read them</button>
       <span class="sense-note" id="live-note" style="margin-left:0"></span>
       <div id="live-out"></div>
     </form>
@@ -362,7 +391,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
     <form class="clash-form" id="clash-form">
       <input class="live-in" id="clash-a" value="deafening" maxlength="30" autocomplete="off" spellcheck="false" aria-label="First word">
       <input class="live-in" id="clash-b" value="silence" maxlength="30" autocomplete="off" spellcheck="false" aria-label="Second word">
-      <button class="link" type="submit">Make them fight</button>
+      <button class="cta" type="submit">Make them fight</button>
     </form>
     <div class="ctx-pick" id="clash-pick"></div>
     <div id="clash"></div>
@@ -1634,7 +1663,7 @@ function liveRow(res, twin) {
 }
 async function liveRead(ev) {
   ev && ev.preventDefault();
-  const note = $('live-note'); note.textContent = 'Reading…';
+  const note = $('live-note'); note.textContent = 'Reading…'; $('live-go').disabled = true;
   const ask = t => fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t }) }).then(r => r.json());
   try {
     const [a, b] = await Promise.all([ask($('live-a').value), ask($('live-b').value)]);
@@ -1645,9 +1674,12 @@ async function liveRead(ev) {
       : all.some(w => w.by === 'scores') ? 'Meaning picked by my word model’s own scores. Bold = differs between the two sentences.'
       : errs.length ? errs.join(' · ') : 'Numbers: my word model, live.';
   } catch (e) { note.textContent = 'The live server is not answering.'; }
+  $('live-go').disabled = false;
 }
 fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"text":""}' })
-  .then(r => { if (r.ok) { LIVE = true; $('live').hidden = false; $('live').addEventListener('submit', liveRead); } }).catch(() => {});
+  .then(r => { if (r.ok) { LIVE = true; $('live').hidden = false;
+    $('live-pick').addEventListener('change', e => { const v = e.target.value; if (!v) { $('live-a').focus(); return; } const [x, y] = v.split('|'); $('live-a').value = x; $('live-b').value = y; liveRead(); });
+    ['live-a', 'live-b'].forEach(id => $(id).addEventListener('input', () => { $('live-pick').value = ''; })); $('live').addEventListener('submit', liveRead); } }).catch(() => {});
 
 // ---------- clash: oxymorons ----------
 // Each word is styled on its own; fx fills in where a word has no feeling, or where its own would blur the contrast.
