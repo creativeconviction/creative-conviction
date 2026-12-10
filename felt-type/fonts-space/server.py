@@ -187,9 +187,11 @@ def pick_sense(word, scores):
             best = (d, meaning, gloss)
     return best and {"meaning": best[1], "gloss": best[2]}
 
-def read(text):
+def read(text, full=True):
     with ThreadPoolExecutor(3) as pool:
-        fq, fm, fi = pool.submit(quad_scores, text), pool.submit(meanings, text), pool.submit(irony, text)
+        fq = pool.submit(quad_scores, text)
+        fm = pool.submit(meanings, text) if full else None  # scores only: no Claude, no irony
+        fi = pool.submit(irony, text) if full else None
         out, errors = [], {}
         try:
             scores = fq.result()
@@ -198,12 +200,12 @@ def read(text):
         except Exception as e:
             scores, errors["scores"] = [], f"Quadrillion: {e}"
         try:
-            cl = fm.result() or {}
+            cl = (fm.result() if fm else None) or {}
         except Exception as e:
             cl, errors["meaning"] = {}, f"Claude: {getattr(e, 'message', e)}"
         means = cl.get("words", [])
         try:
-            ir = fi.result()
+            ir = fi.result() if fi else None
         except Exception:
             ir = None  # not published yet, or no access: the page just leaves it out
     # line everything up on the sentence's own words
@@ -253,12 +255,17 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        name = SERVED.get(self.path.split("?")[0])
-        if not name:
+        path = self.path.split("?")[0]
+        name = SERVED.get(path)
+        ref = re.fullmatch(r"/refs/([a-z0-9-]+\.(png|jpg))", path)
+        if ref:  # reference images for the References panel
+            name = "refs/" + ref.group(1)
+        if not name or not (HERE / name).is_file():
             return self.send_error(404)
         body = (HERE / name).read_bytes()
+        ctype = {"html": "text/html; charset=utf-8", "json": "application/json", "png": "image/png", "jpg": "image/jpeg"}[name.rsplit(".", 1)[1]]
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8" if name.endswith(".html") else "application/json")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -270,10 +277,12 @@ class Handler(SimpleHTTPRequestHandler):
         if n > 2000:
             return self.send_error(413)
         try:
-            text = str(json.loads(self.rfile.read(n) or b"{}").get("text", "")).strip()[:MAX_CHARS]
+            req = json.loads(self.rfile.read(n) or b"{}")
+            text = str(req.get("text", "")).strip()[:MAX_CHARS]
+            full = req.get("only") != "scores"
         except Exception:
             return self.send_error(400)
-        res = read(text) if text else {"words": [], "errors": {}}
+        res = read(text, full) if text else {"words": [], "errors": {}}
         body = json.dumps(res).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

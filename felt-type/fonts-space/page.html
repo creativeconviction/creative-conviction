@@ -1,4 +1,4 @@
-<title>Font Space</title>
+<title>Felt Type</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   --faint: #e4e3e8;
   --dot: #b9b8bf;
   --hot: #0b0b0c;
+  --c-zs: #f47230;
+  --c-pr: #257de0;
   --halo: rgba(11, 11, 12, 0.28);
   --soft: cubic-bezier(.2, .8, .2, 1);
   --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
@@ -203,6 +205,63 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 .key { display: flex; gap: 18px; margin: 0 0 12px; font-size: 12px; text-transform: uppercase; color: var(--mute); }
 .key i { display: inline-block; width: 18px; height: 7px; margin-right: 6px; vertical-align: middle; }
 .credit { margin-top: 70px; color: var(--mute); letter-spacing: 0; font-size: 13px; max-width: 80ch; }
+
+/* parts */
+.part { margin: 64px 0 18px; max-width: 72ch; }
+header + .part { margin-top: 44px; }
+.part-n { font: 700 12px var(--type); letter-spacing: 0.1em; color: var(--mute); }
+.part h2 { font: 800 clamp(22px, 2.3vw, 30px)/1.15 var(--display); letter-spacing: -0.01em; margin: 6px 0 8px; color: var(--ink); }
+.part p { font: 400 15px/1.55 var(--display); letter-spacing: 0; color: var(--mute); margin: 0; }
+section.context, section.clash, section.map, section.proof { margin-top: 0; }
+
+/* 5. evidence: dumbbell chart */
+section.proof { display: block; }
+.proof-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 28px 56px; }
+@media (max-width: 860px) { .proof-grid { grid-template-columns: 1fr; } }
+.headline { font: 800 clamp(44px, 5.5vw, 76px)/1 var(--display); letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 0.25em; }
+.h-zs { color: var(--c-zs); } .h-pr { color: var(--c-pr); } .h-arrow { color: var(--dot); font-weight: 300; }
+.proof-note { font: 400 14px/1.55 var(--display); letter-spacing: 0; color: var(--mute); margin: 10px 0 0; max-width: 52ch; }
+.c-zs { color: var(--ink); border-bottom: 3px solid var(--c-zs); } .c-pr { color: var(--ink); border-bottom: 3px solid var(--c-pr); }
+.c-zs-bg { background: var(--c-zs); } .c-pr-bg { background: var(--c-pr); }
+.key i { border-radius: 50%; width: 10px !important; height: 10px !important; }
+.dumb { display: grid; gap: 2px; }
+.drow { display: grid; grid-template-columns: 14ch minmax(0, 1fr) 5ch; gap: 10px; align-items: center; height: 22px; font-size: 11px; text-transform: uppercase; border-radius: 2px; }
+.drow:hover { background: var(--faint); }
+.dtrack { position: relative; height: 100%; }
+.dtrack::before { content: ''; position: absolute; left: 28.57%; top: 0; bottom: 0; border-left: 1px dashed var(--dot); }
+.dline { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--faint); }
+.ddot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); }
+.ddot.zs { background: var(--c-zs); } .ddot.pr { background: var(--c-pr); }
+.dv { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.dumb.go .ddot.pr, .dumb.go .dline { transition: left 1.1s var(--soft), width 1.1s var(--soft); }
+.dumb-axis { position: relative; height: 20px; margin: 6px calc(5ch + 10px) 0 calc(14ch + 10px); font-size: 10px; color: var(--mute); text-transform: uppercase; }
+.dumb-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.dumb-axis span:last-child { transform: translateX(-100%); }
+.dtip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 11px; padding: 6px 9px; border-radius: 2px; letter-spacing: 0.04em; }
+
+/* references, side by side with the demo */
+.refs { position: fixed; top: 0; right: 0; bottom: 0; width: 44vw; overflow-y: auto; background: var(--paper); border-left: 1px solid var(--faint); padding: 22px 28px 60px; box-sizing: border-box; z-index: 15; }
+body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
+@media (max-width: 860px) { .refs { width: 100vw; } body.split .page { margin-right: 0; } }
+.refs-top { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -22px; background: var(--paper); padding: 8px 0; margin-top: -8px; }
+.refs h3 { font: 800 22px/1.2 var(--display); margin: 34px 0 12px; letter-spacing: -0.01em; }
+.refs h4 { font: 700 15px/1.35 var(--display); margin: 26px 0 8px; letter-spacing: 0; }
+.refs h4.refs-q { font-size: 18px; }
+.refs p, .refs li, .refs dd, .refs dt { font: 400 14px/1.55 var(--display); letter-spacing: 0; color: var(--ink); }
+.refs p { margin: 0 0 8px; }
+.refs .refs-fine { color: var(--mute); font-size: 13px; }
+.refs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.refs figure { margin: 0; }
+.refs img { width: 100%; height: auto; display: block; border: 1px solid var(--faint); border-radius: 2px; }
+.refs-grid img { aspect-ratio: 4 / 5; object-fit: cover; }
+.refs figcaption { font: 400 12px/1.4 var(--display); color: var(--mute); margin-top: 6px; letter-spacing: 0; }
+.refs-split { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.refs-split img { max-width: 640px; }
+.refs-list { padding-left: 18px; margin: 0; } .refs-list li { margin-bottom: 6px; }
+.refs-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
+.refs-dl dt { font-weight: 700; } .refs-dl dd { margin: 0; color: var(--mute); }
+.refs-tags { color: var(--mute) !important; }
+.refs-papers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 14px 0 8px; align-items: start; }
 /* felt motion: begin (generated by build_motion.py) */
 .fx, .l {
   transition: transform .6s var(--soft), font-size .6s var(--soft), letter-spacing .6s var(--soft),
@@ -316,10 +375,17 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 <div class="page">
   <header>
     <div>
-      <h1>Font Space</h1>
-      <p class="lede">Every word picks the typeface that looks like what it means. Fonts and words share one space: a model that learned from 400 million captioned images looks at each font, and reads each word.</p>
+      <h1>Felt Type</h1>
+      <p class="lede">Felt Type sets every word in a typeface and a motion that match what it means. Each part of this page tests one idea, from single words to whole sentences.</p>
     </div>
+    <button class="cta" id="refs-toggle" type="button" aria-expanded="false" aria-controls="refs">References</button>
   </header>
+
+  <div class="part">
+    <span class="part-n">01</span>
+    <h2>Every word finds its typeface</h2>
+    <p>Type a sentence. Each word gets the font that sits closest to it on a map where fonts and words share one space, and a motion from Felt Type’s library of feelings. This part reads each word on its own, without the sentence around it.</p>
+  </div>
 
   <div class="write">
     <input id="line" aria-label="Write a sentence" value="the stinky monster ate a velvet cupcake during the thunderstorm" autocomplete="off" spellcheck="false">
@@ -349,7 +415,11 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   <div class="alts" id="alts"></div>
 
   <section class="context" aria-labelledby="ctx-h">
-    <span class="label" id="ctx-h">Same word, different meaning</span>
+    <div class="part">
+      <span class="part-n">02</span>
+      <h2 id="ctx-h">Same word, different meaning</h2>
+      <p>The same word can mean different things. Here a reasoning model reads the whole sentence and decides what each word means in it, and that meaning chooses the font and the motion. The numbers under each word come from a small model I fine-tuned to score what a word evokes. When a word is used ironically, it shows both what it says and what it means.</p>
+    </div>
     <form class="live" id="live" hidden>
       <label class="live-l" for="live-pick">Try</label>
       <select id="live-pick">
@@ -387,7 +457,11 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   </section>
 
   <section class="clash" aria-labelledby="clash-h">
-    <span class="label" id="clash-h">Words that fight</span>
+    <div class="part">
+      <span class="part-n">03</span>
+      <h2 id="clash-h">Words that fight</h2>
+      <p>Two words with opposite meanings, each set in its own typeface and motion, so you can see the contradiction.</p>
+    </div>
     <form class="clash-form" id="clash-form">
       <input class="live-in" id="clash-a" value="deafening" maxlength="30" autocomplete="off" spellcheck="false" aria-label="First word">
       <input class="live-in" id="clash-b" value="silence" maxlength="30" autocomplete="off" spellcheck="false" aria-label="Second word">
@@ -399,8 +473,13 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   </section>
 
   <section class="map" aria-labelledby="map-h">
+    <div class="part">
+      <span class="part-n">04</span>
+      <h2 id="map-h">A map of 619 fonts</h2>
+      <p>Every Google Font, placed by how it feels. Change the axes to explore, and click any font to copy it into your own work.</p>
+    </div>
     <div class="mapbar">
-      <span class="label" id="map-h">All 619 fonts</span>
+      <span class="label">All 619 fonts</span>
       <span class="label">Click any axis label to change it</span>
     </div>
     <div class="mapwrap" id="map"></div>
@@ -420,23 +499,100 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
   </section>
 
   <section class="proof" aria-labelledby="proof-h">
-    <div>
-      <h2 id="proof-h">Does the model see what people see?</h2>
-      <p>Google Fonts publishes human-assessed ratings of its fonts, 0–100, on feelings like Calm, Playful and Loud. We asked the model the same question two ways.</p>
-      <p><b style="color:var(--ink)">Looking only</b>: how close a font sits to the words "a playful font", with no training.</p>
-      <p><b style="color:var(--ink)">After training</b>: a small model trained on those human ratings, always tested on fonts it never saw (5-fold cross-validation).</p>
-      <p>Agreement is rank correlation: 0 is chance, 1 is perfect.</p>
-      <div class="big" id="headline"></div>
-      <p id="headline-note"></p>
+    <div class="part">
+      <span class="part-n">05</span>
+      <h2 id="proof-h">Does the model see fonts the way people do?</h2>
+      <p>Google Fonts asked people to rate its fonts on 20 feelings, such as calm, playful and vintage. We checked whether the model puts fonts in the same order people do. A score of 0 means no better than chance, and 1 means exactly the same order.</p>
     </div>
-    <div>
-      <div class="key"><span><i style="background:var(--dot)"></i>Looking only</span><span><i style="background:var(--ink)"></i>After training</span></div>
-      <div class="bars" id="bars"></div>
+    <div class="proof-grid">
+      <div>
+        <div class="headline"><span class="h-zs" id="h-zs"></span><span class="h-arrow">→</span><span class="h-pr" id="h-pr"></span></div>
+        <p class="proof-note">Average across the 20 feelings.</p>
+        <p class="proof-note"><b class="c-zs">Looking only.</b> The model compares the picture of each font with words like “a playful font”, with no training at all.</p>
+        <p class="proof-note"><b class="c-pr">After learning from people.</b> A small add-on learns from people’s ratings, then is tested on fonts it has never seen.</p>
+        <p class="proof-note">The font each word gets in parts 1 to 3 comes from the looking-only comparison. The learned version places fonts on the map in part 4.</p>
+      </div>
+      <div>
+        <div class="key"><span><i class="c-zs-bg"></i>Looking only</span><span><i class="c-pr-bg"></i>After learning from people</span></div>
+        <div class="dumb" id="bars" role="list"></div>
+        <div class="dumb-axis" aria-hidden="true"><span style="left:28.57%">0 · chance</span><span style="left:64.29%">0.5</span><span style="left:100%">1 · same as people</span></div>
+      </div>
     </div>
   </section>
 
-  <p class="credit">Prompted by Linda Xue's question: what if you embed fonts on stylistic and semantic axes, then project words onto them? Model: CLIP ViT-L/14 (OpenAI). Fonts: 619 families from Google Fonts, shown from Google Fonts. Ratings: Google Fonts expressive tags. Words: 38,000 everyday English words.</p>
+
 </div>
+
+<aside class="refs" id="refs" aria-label="References" hidden>
+  <div class="refs-top"><span class="label">References</span><button class="link" id="refs-close" type="button">Close</button></div>
+
+  <h3>Inspiration</h3>
+  <div class="refs-grid">
+    <figure><img src="refs/inspo-word-studies.jpg" alt="Six typographic studies: angry, freeze, bounce, faint, loop, levitate, each word shaped like its meaning" loading="lazy"><figcaption>Words shaped like what they mean.</figcaption></figure>
+    <figure><img src="refs/inspo-expressive-words.jpg" alt="A sheet of expressive words such as harsh, whistle, jiggle, slumber and shocking, each drawn to act out its meaning" loading="lazy"><figcaption>Expressive type, one word at a time.</figcaption></figure>
+    <figure><img src="refs/inspo-free-bird.jpg" alt="The lyrics of Free Bird written into the shape of a winged guitar" loading="lazy"><figcaption>A whole text taking the shape of its meaning.</figcaption></figure>
+  </div>
+
+  <h3>Research</h3>
+
+  <h4>How I built it</h4>
+  <ul class="refs-list">
+    <li>It started from Linda Xue’s question: what if fonts and words lived on the same map?</li>
+    <li>For the font map, an image model called CLIP looked at all 619 Google Fonts and read 38,000 English words, and each word was matched to the font closest to it.</li>
+    <li>I checked that map against Google Fonts’ own human ratings of 20 feelings.</li>
+    <li>For the word model, I fine-tuned a small open language model (Qwen2.5, 1.5 billion parameters) on Quadrillion to score eight things a word evokes, using published human rating studies.</li>
+    <li>I then tested whether reading the whole sentence helps, using people’s ratings of words inside sentences.</li>
+    <li>On the page, a reasoning model (Claude) reads each sentence live and decides what every word means, how it should move, and whether it is ironic.</li>
+    <li>The motions come from Felt Type’s own library of 33 movements, such as tremble, sink and glow.</li>
+  </ul>
+
+  <h4 class="refs-q">If I move the same word into a different sentence, does the model agree with people about which use feels more sensory?</h4>
+  <div class="refs-split">
+    <img src="refs/context-chart.png" alt="Chart: with the sentence, agreement with people was 66.5% for sight, 67.2% for sound, 70.2% for touch, 67.4% for smell and 62.9% for taste. The word alone sits at 50%." loading="lazy">
+    <div>
+      <p>Yes, more often than not. People compared two sentences that use the same word and said which one felt more like sight, sound, touch, smell or taste.</p>
+      <p>When the model could read the sentence, it agreed with them 63 to 70 percent of the time. A model that sees only the word gives both sentences the same score, so it can do no better than 50 percent, a coin flip.</p>
+      <p class="refs-fine">392 sentences built around 98 words, rated by people in Trott and Bergen’s study. This tests the five senses only, not emotion.</p>
+    </div>
+  </div>
+
+  <h4>The eight things my word model scores</h4>
+  <div class="refs-split">
+    <img src="refs/quadrillion-scores.png" alt="The fine-tuned model on Quadrillion returning eight scores for each word of “The warm sun feels wonderful.”" loading="lazy">
+    <div>
+      <p>For every word in a sentence, the model gives eight scores from 0 to 1.</p>
+      <dl class="refs-dl">
+        <dt>Feeling</dt><dd>how pleasant the word is (valence)</dd>
+        <dt>Energy</dt><dd>how calm or excited it is (arousal)</dd>
+        <dt>Control</dt><dd>how weak or powerful it feels (dominance)</dd>
+        <dt>Sight, sound, touch, smell, taste</dt><dd>how strongly it calls up each sense</dd>
+      </dl>
+      <p class="refs-fine">These describe the word. They are not the font ratings below.</p>
+    </div>
+  </div>
+
+  <h4>The 20 feelings fonts are rated on</h4>
+  <p>Google Fonts asked people to rate its fonts from 0 to 100 on these feelings. I used them to check the font map (part 5 of the page) and to set the map’s axes (part 4).</p>
+  <p class="refs-tags">Active · Artistic · Awkward · Business · Calm · Childlike · Competent · Cute · Excited · Fancy · Futuristic · Happy · Innovative · Loud · Playful · Rugged · Sincere · Sophisticated · Stiff · Vintage</p>
+
+  <h4>Where the data comes from</h4>
+  <ul class="refs-list">
+    <li><b>Warriner, Kuperman and Brysbaert (2013).</b> Ratings of how pleasant, energetic and in control nearly 14,000 English words feel. Used to train the word model.</li>
+    <li><b>The Glasgow Norms.</b> 5,500 words rated on nine scales, including different senses of the same word. Used to train the word model.</li>
+    <li><b>Lancaster Sensorimotor Norms.</b> How strongly words relate to each sense. Used to train the five sense scores.</li>
+    <li><b>GoEmotions (Google Research).</b> 58,000 Reddit comments labelled for emotion. Extra training signal.</li>
+    <li><b>Trott and Bergen, Contextualized Sensorimotor Norms.</b> People’s sensory ratings of words inside sentences. Used only to test the model.</li>
+    <li><b>SemEval-2018, irony in tweets.</b> Used for the experimental irony model.</li>
+    <li><b>Google Fonts expressive ratings.</b> The 20 font feelings above.</li>
+    <li><b>CLIP (OpenAI).</b> The image model that places fonts and words on one map.</li>
+  </ul>
+  <div class="refs-papers">
+    <img src="refs/paper-glasgow.png" alt="The Glasgow Norms: Ratings of 5,500 words on nine scales" loading="lazy">
+    <img src="refs/paper-goemotions.png" alt="GoEmotions: A Dataset of Fine-Grained Emotions" loading="lazy">
+    <img src="refs/paper-valnorm.png" alt="ValNorm Quantifies Semantics to Reveal Consistent Valence Biases Across Languages and Over Centuries" loading="lazy">
+  </div>
+  <p class="refs-fine">Related reading: ValNorm, by Toney-Wails and Caliskan, measures how pleasant words are across languages and centuries.</p>
+</aside>
 
 <script>
 // felt motion: begin (generated by build_motion.py)
@@ -1467,6 +1623,7 @@ function setLine() {
     };
     setTimeout(tick, start);
   });
+  if (typeof LIVE !== 'undefined' && LIVE) setTimeout(liveSenses, 0);
   const first = [...stage.querySelectorAll('.word[data-word]')].sort((a, b) => b.dataset.word.length - a.dataset.word.length)[0];
   if (first) setTimeout(() => pick(first.dataset.word, lookup(first.dataset.word), first, true), reduce ? 0 : 2600);
 }
@@ -1497,7 +1654,10 @@ let SENSES = null;
 const SENSE_KEYS = ['visual', 'auditory', 'haptic', 'olfactory', 'gustatory'];
 const SENSE_NAMES = { visual: 'sight', auditory: 'sound', haptic: 'touch', olfactory: 'smell', gustatory: 'taste' };
 const LIT = 0.55;
+const LIVE_SC = {};  // this sentence's scores from the fine-tuned word model, when the live server is running
 function senseScores(w) {
+  const live = LIVE_SC[w.toLowerCase()];
+  if (live) return live;
   const row = SENSES && findIn(SENSES.scores, w);
   if (!row) return null;
   const o = {}; SENSES.order.forEach((k, i) => { o[k] = row[i] / 100; }); return o;
@@ -1574,6 +1734,16 @@ function showContext(k) {
 // Only when the page is served by server.py: it asks the fine-tuned word model (Quadrillion) for scores
 // and Claude for what each word means here. Nothing typed is stored.
 let LIVE = false;
+function liveSenses() {
+  const text = $('line').value;
+  fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, only: 'scores' }) })
+    .then(r => r.json()).then(res => {
+      if ($('line').value !== text) return;
+      for (const w of res.words || []) if (w.scores) LIVE_SC[w.word.toLowerCase()] = w.scores;
+      document.querySelectorAll('#stage .word[data-word]').forEach(box => senses(box, box.dataset.word));
+      $('sense-note').textContent = 'Pick a sense to see which words carry it. Scores: my fine-tuned word model, reading this sentence.';
+    }).catch(() => {});
+}
 const NUMS = [['valence', 'feel'], ['arousal', 'energy'], ['haptic', 'touch'], ['gustatory', 'taste']];
 function numsOf(sc, other) {
   const d = el('span', 'nums');
@@ -1677,7 +1847,7 @@ async function liveRead(ev) {
   $('live-go').disabled = false;
 }
 fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"text":""}' })
-  .then(r => { if (r.ok) { LIVE = true; $('live').hidden = false;
+  .then(r => { if (r.ok) { LIVE = true; $('live').hidden = false; liveSenses();
     $('live-pick').addEventListener('change', e => { const v = e.target.value; if (!v) { $('live-a').focus(); return; } const [x, y] = v.split('|'); $('live-a').value = x; $('live-b').value = y; liveRead(); });
     ['live-a', 'live-b'].forEach(id => $(id).addEventListener('input', () => { $('live-pick').value = ''; })); $('live').addEventListener('submit', liveRead); } }).catch(() => {});
 
@@ -1891,22 +2061,52 @@ function highlight(word, picks) {
 // ---------- 3. evidence ----------
 function buildProof() {
   const rows = DATA.tags.filter(t => DATA.report[t] && DATA.report[t].probe !== undefined)
-    .map(t => [t, DATA.report[t]]).sort((a, b) => b[1].probe - a[1].probe);
-  const bars = $('bars');
+    .map(t => [t, DATA.report[t]]).sort((a, b) => (b[1].probe - b[1].zero_shot) - (a[1].probe - a[1].zero_shot));
+  const X = v => `${(Math.max(-0.4, Math.min(1, v)) + 0.4) / 1.4 * 100}%`;
+  const bars = $('bars'), tip = el('div', 'dtip'); tip.hidden = true; document.body.append(tip);
   for (const [t, r] of rows) {
-    const row = el('div', 'bar');
+    const row = el('div', 'drow'); row.setAttribute('role', 'listitem');
+    row.setAttribute('aria-label', `${t}: looking only ${r.zero_shot.toFixed(2)}, after learning ${r.probe.toFixed(2)}`);
     const n = el('span'); n.textContent = t;
-    const tr = el('span', 'track'); tr.setAttribute('role', 'img'); tr.setAttribute('aria-label', `${t}: looking only ${r.zero_shot}, after training ${r.probe}`);
-    const z = el('span', 'zs'); z.style.width = `${Math.max(0, r.zero_shot) * 100}%`;
-    const p = el('span', 'pr'); p.style.width = `${Math.max(0, r.probe) * 100}%`;
-    tr.append(z, p);
-    const v = el('span', 'v'); v.textContent = r.probe.toFixed(2);
+    const tr = el('span', 'dtrack');
+    const line = el('span', 'dline'), z = el('span', 'ddot zs'), p = el('span', 'ddot pr');
+    const lo = Math.min(r.zero_shot, r.probe);
+    z.style.left = X(r.zero_shot); p.style.left = X(r.zero_shot);
+    line.style.left = X(lo); line.style.width = '0%';
+    p.dataset.to = X(r.probe);
+    line.dataset.w = `${Math.abs(r.probe - r.zero_shot) / 1.4 * 100}%`;
+    tr.append(line, z, p);
+    const v = el('span', 'dv'); v.textContent = r.probe.toFixed(2);
     row.append(n, tr, v); bars.append(row);
+    row.addEventListener('mousemove', e => { tip.hidden = false; tip.textContent = `${t} · looking only ${r.zero_shot.toFixed(2)} → after learning ${r.probe.toFixed(2)}`; tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`; });
+    row.addEventListener('mouseleave', () => { tip.hidden = true; });
   }
   const mean = k => rows.reduce((s, [, r]) => s + r[k], 0) / rows.length;
-  $('headline').textContent = mean('probe').toFixed(2);
-  $('headline-note').textContent = `Average agreement with the human ratings across ${rows.length} feelings after training, on fonts the model never saw. Looking only: ${mean('zero_shot').toFixed(2)}.`;
+  $('h-zs').textContent = mean('zero_shot').toFixed(2);
+  $('h-pr').textContent = mean('probe').toFixed(2);
+  // the blue dots slide from "looking only" to "after learning" when the chart comes into view
+  const play = () => {
+    bars.classList.add('go');
+    bars.querySelectorAll('.drow').forEach((row, i) => setTimeout(() => {
+      const p = row.querySelector('.ddot.pr'), l = row.querySelector('.dline');
+      p.style.left = p.dataset.to; l.style.width = l.dataset.w;
+    }, reduce ? 0 : i * 60));
+  };
+  if (reduce || !('IntersectionObserver' in window)) return play();
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setTimeout(play, 250); } }, { threshold: 0.35 });
+  io.observe(bars);
 }
+
+// ---------- references: side by side with the demo ----------
+function setRefs(on) {
+  document.body.classList.toggle('split', on);
+  $('refs').hidden = !on;
+  $('refs-toggle').setAttribute('aria-expanded', on);
+  $('refs-toggle').textContent = on ? 'Close references' : 'References';
+}
+$('refs-toggle').addEventListener('click', () => setRefs($('refs').hidden));
+$('refs-close').addEventListener('click', () => setRefs(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('refs').hidden) setRefs(false); });
 
 Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json()), fetch('senses.json').then(r => r.json()).catch(() => null)]).then(([d, m, sn]) => {
   DATA = d; MATCH = m; SENSES = sn;
