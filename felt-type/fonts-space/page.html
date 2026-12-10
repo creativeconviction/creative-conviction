@@ -40,7 +40,48 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tries { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
 .stage { margin-top: 34px; min-height: 2.4em; font-size: clamp(40px, 6.4vw, 100px); line-height: 1.15; display: flex; flex-wrap: wrap; gap: 0.42em 0.34em; align-items: flex-end; }
 .word { display: inline-flex; flex-direction: column; align-items: flex-start; cursor: pointer; border-radius: 4px; padding: 0 0.04em; }
-.word .glyphs { white-space: nowrap; }
+.word .glyphs { white-space: nowrap; position: relative; }
+
+/* senses: switches, a fingerprint under each word, and marks drawn around words */
+.senses { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-top: 26px; }
+.sense { border: 1px solid var(--faint); border-radius: 2px; padding: 7px 12px; text-transform: uppercase; }
+.sense:hover { border-color: var(--mute); }
+.sense[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sense-note { color: var(--mute); letter-spacing: 0; font-size: 12px; margin-left: 6px; }
+.fp { display: grid; grid-template-columns: repeat(5, 7px); gap: 3px; align-items: end; height: 20px; margin-top: 6px; }
+.fp i { display: block; background: var(--dot); min-height: 1px; transition: background .3s; }
+.stage[data-sense="visual"] .fp i:nth-child(1), .stage[data-sense="auditory"] .fp i:nth-child(2), .stage[data-sense="haptic"] .fp i:nth-child(3),
+.stage[data-sense="olfactory"] .fp i:nth-child(4), .stage[data-sense="gustatory"] .fp i:nth-child(5) { background: var(--ink); }
+.stage[data-sense="all"] .fp i { background: var(--mute); }
+.word { transition: opacity .5s; }
+.stage[data-sense="visual"] .word:not(.s-visual), .stage[data-sense="auditory"] .word:not(.s-auditory), .stage[data-sense="haptic"] .word:not(.s-haptic),
+.stage[data-sense="olfactory"] .word:not(.s-olfactory), .stage[data-sense="gustatory"] .word:not(.s-gustatory) { opacity: 0.16; }
+.stage[data-sense="visual"] .mark:not(.m-visual), .stage[data-sense="auditory"] .mark:not(.m-auditory), .stage[data-sense="haptic"] .mark:not(.m-haptic),
+.stage[data-sense="olfactory"] .mark:not(.m-olfactory), .stage[data-sense="gustatory"] .mark:not(.m-gustatory) { display: none; }
+.mark { position: absolute; pointer-events: none; }
+/* smell: wavy lines drifting up */
+.m-olfactory { bottom: 88%; font: 300 0.42em/1 var(--display); transform: translateX(-50%) rotate(90deg) scaleX(1.5); opacity: 0.7; }
+/* sound: rings rippling out */
+.m-auditory { left: 50%; top: 50%; width: 110%; aspect-ratio: 2.2; border: 2px solid var(--ink); border-radius: 50%; transform: translate(-50%, -50%) scale(0.9); opacity: 0; z-index: -1; }
+/* touch: a stippled texture behind the word */
+.m-haptic { inset: 8% -4% 2% -4%; z-index: -1; background-image: radial-gradient(var(--ink) 1.1px, transparent 1.4px); background-size: 7px 7px; border-radius: 6px; }
+/* taste: drops falling from the word */
+.m-gustatory { top: 86%; width: 0.11em; height: 0.17em; background: var(--ink); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; }
+/* sight: sparkles */
+.m-visual { font: 400 0.32em/1 var(--display); }
+@keyframes s-smell { from { transform: translate(-50%, 0) rotate(90deg) scaleX(1.5); opacity: 0.75; } to { transform: translate(-50%, -0.9em) rotate(90deg) scaleX(1.5); opacity: 0; } }
+@keyframes s-sound { from { transform: translate(-50%, -50%) scale(0.85); opacity: 0.55; } to { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
+@keyframes s-touch { from { background-position: 0 0; } to { background-position: 14px 7px; } }
+@keyframes s-taste { 0% { transform: translateY(0) scaleY(0.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(0.9em) scaleY(1.1); opacity: 0; } }
+@keyframes s-sight { 0%, 100% { transform: scale(0.4) rotate(0deg); opacity: 0.1; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .m-olfactory { animation: s-smell var(--d, 2.4s) ease-out var(--dl, 0s) infinite; }
+  .m-auditory { animation: s-sound var(--d, 1.6s) ease-out var(--dl, 0s) infinite; }
+  .m-haptic { animation: s-touch 3s linear infinite; }
+  .m-gustatory { animation: s-taste var(--d, 1.8s) ease-in var(--dl, 0s) infinite; }
+  .m-visual { animation: s-sight var(--d, 1.6s) ease-in-out var(--dl, 0s) infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .m-auditory { opacity: 0.4; } }
 .word .fam { font: 400 11px/1.3 var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); margin-top: 6px; min-height: 1.3em; white-space: nowrap; }
 .word.plain .glyphs { font-family: var(--display); color: var(--mute); font-weight: 300; }
 .word.on { outline: 1px dashed var(--dot); outline-offset: 8px; }
@@ -232,9 +273,20 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
     <button class="link" data-try="the robot whispered goodnight to the tiny kitten">Robot</button>
     <button class="link" data-try="it was the best of times it was the worst of times">Dickens</button>
     <button class="link" data-try="rustic cowboy coffee and futuristic neon sushi">Menu</button>
+    <button class="link" data-try="the thunder rumbled over the stinky garden while we ate honey on velvet cushions under glittering lights">Senses</button>
   </div>
 
-  <div class="stage" id="stage" aria-live="polite"></div>
+  <div class="senses" role="group" aria-label="Show one sense">
+    <span class="label">Senses</span>
+    <button class="sense" data-sense="all" aria-pressed="true">All</button>
+    <button class="sense" data-sense="visual" aria-pressed="false">Sight</button>
+    <button class="sense" data-sense="auditory" aria-pressed="false">Sound</button>
+    <button class="sense" data-sense="haptic" aria-pressed="false">Touch</button>
+    <button class="sense" data-sense="olfactory" aria-pressed="false">Smell</button>
+    <button class="sense" data-sense="gustatory" aria-pressed="false">Taste</button>
+    <span class="sense-note" id="sense-note"></span>
+  </div>
+  <div class="stage" id="stage" data-sense="all" aria-live="polite"></div>
   <div class="alts" id="alts"></div>
 
   <section class="map" aria-labelledby="map-h">
@@ -1264,16 +1316,17 @@ function loadFonts(families, text) {
 const fam = i => DATA.fonts[i].family;
 const css = f => `'${f}', var(--display)`;
 
-function lookup(word) {
+function findIn(table, word) {
   const w = word.toLowerCase().replace(/[’']/g, '');
-  if (MATCH[w]) return MATCH[w];
+  if (table[w]) return table[w];
   // some words are only listed in another form (a name filter dropped "castle" but kept "castles")
-  for (const alt of [w + 's', w + 'es', w.replace(/y$/, 'ies')]) if (MATCH[alt]) return MATCH[alt];
+  for (const alt of [w + 's', w + 'es', w.replace(/y$/, 'ies')]) if (table[alt]) return table[alt];
   for (const [end, add] of [['ies', 'y'], ['ied', 'y'], ['ier', 'y'], ['iest', 'y'], ['ing', ''], ['ing', 'e'], ['ed', ''], ['ed', 'e'], ['es', ''], ['s', ''], ['ly', '']]) {
-    if (w.endsWith(end) && w.length - end.length >= 3) { const b = w.slice(0, -end.length) + add; if (MATCH[b]) return MATCH[b]; }
+    if (w.endsWith(end) && w.length - end.length >= 3) { const b = w.slice(0, -end.length) + add; if (table[b]) return table[b]; }
   }
   return null;
 }
+const lookup = word => findIn(MATCH, word);
 const STOP = new Set('a an the and or but if of to in on at by for with from into as is are was were be been it its this that i me my we our you your he him his she her they them their not no so do did have has had will would could should can may might all any some very just than then there what when where which who how'.split(' '));
 
 // ---------- 1. the sentence ----------
@@ -1325,7 +1378,60 @@ function land(box, w, font) {
     box.querySelector('.glyphs').replaceChildren(box._fx);
   }
   caption(box);
+  senses(box, w);
 }
+
+// ---------- senses ----------
+// Scores per word: valence, arousal, dominance, then sight, sound, touch, smell, taste (0-1).
+// Until the fine-tuned Qwen model's scores arrive these are stand-ins (senses.json says which).
+let SENSES = null;
+const SENSE_KEYS = ['visual', 'auditory', 'haptic', 'olfactory', 'gustatory'];
+const SENSE_NAMES = { visual: 'sight', auditory: 'sound', haptic: 'touch', olfactory: 'smell', gustatory: 'taste' };
+const LIT = 0.55;
+function senseScores(w) {
+  const row = SENSES && findIn(SENSES.scores, w);
+  if (!row) return null;
+  const o = {}; SENSES.order.forEach((k, i) => { o[k] = row[i] / 100; }); return o;
+}
+function senses(box, w) {
+  const s = senseScores(w);
+  const g = box.querySelector('.glyphs');
+  g.querySelectorAll('.mark').forEach(m => m.remove());
+  box.querySelector('.fp')?.remove();
+  if (!s) return;
+  // the fingerprint: five small bars under the word
+  const fp = el('span', 'fp');
+  fp.title = SENSE_KEYS.map(k => `${SENSE_NAMES[k]} ${Math.round(s[k] * 100)}`).join(' · ') + ` · pleasant ${Math.round(s.valence * 100)} · energy ${Math.round(s.arousal * 100)}`;
+  SENSE_KEYS.forEach(k => { const i = el('i'); i.style.height = `${Math.max(1, s[k] * 20)}px`; fp.append(i); });
+  box.append(fp);
+  // marks for the strongest senses (at most two), stronger scores draw more of them
+  const strong = SENSE_KEYS.filter(k => s[k] >= LIT).sort((a, b) => s[b] - s[a]);
+  SENSE_KEYS.forEach(k => box.classList.toggle('s-' + k, s[k] >= LIT));
+  const r = Felt.rng(seedOf(w) + 3);
+  for (const k of strong.slice(0, 2)) {
+    const amt = s[k];
+    if (k === 'olfactory') for (let i = 0; i < Math.round(2 + 2 * amt); i++) {
+      const m = el('span', 'mark m-olfactory'); m.textContent = '~';
+      m.style.left = `${15 + i * 24 + r() * 8}%`; m.style.setProperty('--d', `${2 + r()}s`); m.style.setProperty('--dl', `${-r() * 2.4}s`); g.append(m);
+    }
+    if (k === 'auditory') for (let i = 0; i < 2; i++) {
+      const m = el('span', 'mark m-auditory'); m.style.setProperty('--d', `${1.6 - 0.5 * amt}s`); m.style.setProperty('--dl', `${-i * 0.8}s`); g.append(m);
+    }
+    if (k === 'haptic') { const m = el('span', 'mark m-haptic'); m.style.opacity = (0.12 + 0.2 * amt).toFixed(2); g.append(m); }
+    if (k === 'gustatory') for (let i = 0; i < Math.round(1 + 2 * amt); i++) {
+      const m = el('span', 'mark m-gustatory'); m.style.left = `${12 + r() * 76}%`; m.style.setProperty('--d', `${1.5 + r()}s`); m.style.setProperty('--dl', `${-r() * 2}s`); g.append(m);
+    }
+    if (k === 'visual') for (let i = 0; i < Math.round(2 + 2 * amt); i++) {
+      const m = el('span', 'mark m-visual'); m.textContent = '✦';
+      m.style.left = `${r() * 100}%`; m.style.top = `${r() < 0.5 ? -20 + r() * 15 : 85 + r() * 15}%`;
+      m.style.setProperty('--d', `${1.2 + r()}s`); m.style.setProperty('--dl', `${-r() * 1.6}s`); g.append(m);
+    }
+  }
+}
+document.querySelectorAll('.sense').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.sense').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('stage').dataset.sense = b.dataset.sense;
+}));
 document.addEventListener('pointerover', e => {
   const box = e.target.closest('.word');
   document.querySelectorAll('.word.boost').forEach(b => { if (b !== box) { b.classList.remove('boost'); if (b._fx) Felt.paint(b._fx, STRENGTH); } });
@@ -1490,8 +1596,9 @@ function buildProof() {
   $('headline-note').textContent = `Average agreement with the human ratings across ${rows.length} feelings after training, on fonts the model never saw. Looking only: ${mean('zero_shot').toFixed(2)}.`;
 }
 
-Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json())]).then(([d, m]) => {
-  DATA = d; MATCH = m;
+Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json()), fetch('senses.json').then(r => r.json()).catch(() => null)]).then(([d, m, sn]) => {
+  DATA = d; MATCH = m; SENSES = sn;
+  $('sense-note').textContent = !sn ? 'Sense scores did not load.' : sn.standin ? 'Sense scores: stand-ins until the fine-tuned model’s scores arrive.' : 'Sense scores: fine-tuned Qwen2.5-1.5B.';
   buildMap(); buildProof(); setLine();
 }).catch(() => { $('stage').textContent = 'The font data did not load. Reload the page to try again.'; });
 </script>
