@@ -341,7 +341,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
     </form>
     <div class="ctx-pick" id="ctx-pick"></div>
     <div id="ctx"></div>
-    <p class="sense-note" style="margin-left:0">The two boxes are live: the word model scores every word and picks the meaning. The buttons are pre-written examples. Either way, the typeface and motion follow the meaning, not the spelling.</p>
+    <p class="sense-note" style="margin-left:0">The two boxes are live: Claude reads each word’s meaning and picks its motion (or, without Claude, the word model picks the meaning for cold, sharp and heavy); the word model gives the numbers. The buttons are pre-written examples. Either way, the typeface and motion follow the meaning, not the spelling.</p>
   </section>
 
   <section class="clash" aria-labelledby="clash-h">
@@ -1508,7 +1508,7 @@ function ctxWord(text, m) {
   const picks = lookup(m.meaning);
   const font = picks ? fam(picks[0]) : null;
   if (font) { loadFonts([font], text); g.style.fontFamily = css(font); }
-  const feel = m.fx ? { fx: m.fx.split('.')[0], v: +(m.fx.split('.')[1] || 0) } : feelOf(m.meaning);
+  const feel = m.fx === 'none' ? null : m.fx ? { fx: m.fx.split('.')[0], v: +(m.fx.split('.')[1] || 0) } : feelOf(m.meaning);
   if (feel) g.replaceChildren(Felt.buildCore(text, feel.fx, feel.v, STRENGTH, seedOf(text + m.meaning)));
   cap.textContent = `means “${m.meaning}”${font ? ' · ' + font : ''}${feel ? ' · ' + feel.fx : ''}`;
   return box;
@@ -1544,23 +1544,40 @@ function numsOf(sc, other) {
   });
   return d;
 }
+// Claude's motion choice arrives as "feeling/variant"; Felt's effects take "feeling.index".
+function fxOf(motion) {
+  if (!motion) return null;
+  if (motion === 'none') return 'none';
+  const [f, v] = motion.split('/'); const list = Felt.FEEL[f];
+  if (!list) return null;
+  const i = list.findIndex(x => x[0] === v);
+  return `${f}.${Math.max(0, i)}`;
+}
 function liveRow(res, twin) {
   const row = el('div', 'ctx-row');
   const shown = res.words.filter(w => w.meaning && !STOP.has(w.word.toLowerCase()));
   const tag = el('span', 'ctx-tag');
-  tag.textContent = shown.map(w => w.meaning === w.word.toLowerCase() ? w.word : `${w.word} → ${w.meaning}${w.gloss ? ` (${w.gloss})` : ''}`).join('   ') || ' ';
+  tag.textContent = shown.map(w => w.meaning === w.word.toLowerCase() ? w.word : `${w.word} → ${w.meaning}${w.ironic ? ' (ironic)' : w.gloss ? ` (${w.gloss})` : ''}`).join('  ·  ') || ' ';
   row.append(tag);
-  const ir = res.irony, cues = new Set(((ir && ir.cues) || []).map(c => c.toLowerCase()));
+  const ir = res.irony, ci = res.claude_irony;
+  const cues = new Set([...((ir && ir.cues) || []), ...res.words.filter(w => w.ironic).map(w => w.word)].map(c => c.toLowerCase()));
+  if (ci) {
+    const line = el('span', 'irony');
+    const b = el('b'); b.textContent = `reasoning model (Claude): ${ci.ironic ? 'ironic' : 'not ironic'}`;
+    line.append(b, ci.why ? ` · ${ci.why}` : '');
+    row.append(line);
+  }
   if (ir && typeof ir.probability === 'number') {
     const line = el('span', 'irony');
-    const b = el('b'); b.textContent = `irony test: ${Math.round(ir.probability * 100)}% likely ironic${ir.type ? ' · ' + ir.type.replace(/_/g, ' ') : ''}`;
-    line.append(b, ' · experimental model, still weak — not used to style the words');
+    const b = el('b'); b.textContent = `my small irony model: ${Math.round(ir.probability * 100)}% likely ironic`;
+    line.append(b, ' · experimental, still weak');
     row.append(line);
   }
   for (const w of res.words) {
     const other = twin && twin.words.find(t => t.word.toLowerCase() === w.word.toLowerCase());
-    if (w.meaning && !STOP.has(w.word.toLowerCase()) && (lookup(w.meaning) || feelOf(w.meaning))) {
-      const box = ctxWord(w.word, { meaning: w.meaning });
+    const fx = fxOf(w.motion);
+    if (w.meaning && !STOP.has(w.word.toLowerCase()) && (lookup(w.meaning) || (fx && fx !== 'none') || feelOf(w.meaning))) {
+      const box = ctxWord(w.word, { meaning: w.meaning, fx });
       const cap = box.querySelector('.fam');
       cap.textContent = cap.textContent.replace(/^means “[^”]*”( · )?/, '');
       box.append(numsOf(w.scores, other && other.scores));
@@ -1582,8 +1599,10 @@ async function liveRead(ev) {
     const [a, b] = await Promise.all([ask($('live-a').value), ask($('live-b').value)]);
     $('live-out').replaceChildren(liveRow(a, b), liveRow(b, a));
     const errs = [...new Set([...Object.values(a.errors || {}), ...Object.values(b.errors || {})])];
-    const by = [...a.words, ...b.words].some(w => w.by === 'scores');
-    note.textContent = by ? 'Meaning picked by the word model’s own scores. Bold = differs between the two sentences.' : errs.length ? errs.join(' · ') : 'Meanings: Claude. Numbers: the fine-tuned word model, live. Bold = differs between the two sentences.';
+    const all = [...a.words, ...b.words];
+    note.textContent = all.some(w => w.by === 'claude') ? 'Meaning and motion: Claude, live. Numbers: my word model, live. Bold = differs between the two sentences.'
+      : all.some(w => w.by === 'scores') ? 'Meaning picked by my word model’s own scores. Bold = differs between the two sentences.'
+      : errs.length ? errs.join(' · ') : 'Numbers: my word model, live.';
   } catch (e) { note.textContent = 'The live server is not answering.'; }
 }
 fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"text":""}' })
@@ -1618,7 +1637,13 @@ function showClash(k, custom) {
   // with the live server: the word model's feeling scores for each word, side by side
   if (LIVE) fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `${c.a.w} ${c.b.w}` }) })
     .then(r => r.json()).then(res => {
-      const [x, y] = res.words; if (!x || !y || !x.scores || !y.scores || $('clash').firstChild !== stage) return;
+      const [x, y] = res.words; if (!x || !y || $('clash').firstChild !== stage) return;
+      if (x.motion || y.motion) {
+        const side = (w, s) => { const box = ctxWord(w.word, { meaning: w.meaning || w.word, fx: fxOf(w.motion) || undefined }); box.classList.add(s);
+          box.querySelector('.fam').textContent = box.querySelector('.fam').textContent.replace(/^means “[^”]*”( · )?/, ''); return box; };
+        stage.replaceChildren(side(x, 'left'), el('span', 'clash-line'), side(y, 'right'));
+      }
+      if (!x.scores || !y.scores) return;
       const n = v => Math.round(v * 100);
       const m = el('p', 'clash-tag'); m.style.fontWeight = 400; m.style.paddingTop = '4px';
       m.textContent = `word model · feel ${n(x.scores.valence)} vs ${n(y.scores.valence)} · energy ${n(x.scores.arousal)} vs ${n(y.scores.arousal)}`;

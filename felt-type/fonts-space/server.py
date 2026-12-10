@@ -35,6 +35,9 @@ SERVED = {"/": "page.html", "/page.html": "page.html", "/fonts.json": "fonts.jso
 
 try:
     import anthropic
+    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+            or (Path.home() / ".config" / "anthropic").exists()):
+        raise RuntimeError("no Anthropic key (set ANTHROPIC_API_KEY or run `ant auth login`)")
     CLAUDE = anthropic.Anthropic()
 except Exception as e:  # missing package or credentials: the page still works, without meanings
     print("meaning step off:", e, file=sys.stderr)
@@ -93,19 +96,33 @@ def irony(text):
     return {"probability": p, "type": str(t)[:40], "cues": [c for c in cues if c][:6]}
 
 # ---------------------------------------------------------------- Claude: meaning in context
-SYSTEM = """You read one short sentence and say what each content word means in THIS sentence.
+# Felt Type's motions (fixed animations); Claude chooses one per word, live. "feeling/variant".
+MOTIONS = {"fall": ["tumble", "drop", "crumble", "hang"], "rise": ["ascend", "float", "lift off"], "sink": ["sag", "slump", "drown"], "grow": ["swell", "crescendo", "burst"], "shrink": ["diminish", "recede", "pinch", "distance"], "squeeze": ["squeeze", "crush", "crowd"], "open": ["unfold", "part"], "long": ["slow down", "drawn out"], "heavy": ["thud", "settle"], "fade": ["dissolve", "ghost", "erode"], "empty": ["drain", "hollowed"], "light": ["radiate", "glow"], "dark": ["lights out", "deep shadow"], "break": ["scatter", "shatter", "burst"], "tremble": ["tremble", "shiver", "quake"], "harsh": ["snap", "spiked"], "pulse": ["breathe", "heartbeat"], "flow": ["wave", "ripple", "drift"], "rain": ["drip", "drizzle"], "flicker": ["flicker", "gutter"], "echo": ["sonar", "stutter", "trail"], "back": ["turn around", "upside down", "each letter"], "twist": ["twist", "spiral"], "against": ["gusts", "push"], "split": ["crack", "torn"], "alone": ["wander off", "distant"], "pull": ["magnet", "converge"], "soft": ["plush", "fluffy"], "bounce": ["hop", "jiggle", "giggle"], "gross": ["fumes", "melt", "rot"], "irk": ["buzz", "prickle"], "speed": ["dash", "zoom"], "spin": ["globe", "orbit"]}
+MOTION_IDS = ["none"] + [f"{k}/{v}" for k, vs in MOTIONS.items() for v in vs]
+
+SYSTEM = """You read one short sentence and say what each content word means in THIS sentence, how it should move, and whether the sentence is ironic.
 For every word that carries meaning (skip articles, pronouns, prepositions, auxiliaries and other function words), give:
-- meaning: ONE common, concrete or vivid English word, lower case, that captures this word's sense in this sentence. Prefer a different word from the original when the sense is figurative or ambiguous (cold to a person -> "aloof"; cold coffee -> "chilly"; a heavy heart -> "sorrowful"; a sharp mind -> "brilliant"). If the plain sense is literal and clear, a close synonym or the word itself is fine.
-- gloss: 1 to 3 plain lower-case words naming the sense (e.g. "unfriendly", "temperature").
-Copy each word exactly as written, in order."""
+- meaning: ONE common, concrete or vivid English word, lower case, for this word's sense here. Prefer a different word from the original when the sense is figurative or ambiguous (cold to a person -> "aloof"; cold coffee -> "chilly"; a heavy heart -> "sorrowful"; a sharp mind -> "brilliant"). If the word is used ironically or sarcastically, give what the speaker really means ("Wonderful, the printer jammed" -> wonderful means "awful").
+- gloss: 1 to 3 plain lower-case words naming the sense.
+- motion: the animation that best fits the meaning here, as "feeling/variant" from the list below, or "none" if nothing fits. Each feeling names what the letters do: fall, rise, sink, grow, shrink, squeeze, open, long (stretch out), heavy, fade, empty, light (glow), dark, break, tremble, harsh, pulse, flow, rain, flicker, echo, back (reversed), twist, against (pushed by wind), split, alone (drift apart), pull (attract), soft, bounce, gross, irk (irritating buzz), speed, spin.
+- ironic: true only if this word is used to mean its opposite.
+Copy each word exactly as written, in order.
+Then judge the whole sentence: ironic (true/false) and why, in one short plain sentence.
+Motions:
+""" + ", ".join(MOTION_IDS)
 
 SCHEMA = {
     "type": "object",
-    "properties": {"words": {"type": "array", "items": {
-        "type": "object",
-        "properties": {"word": {"type": "string"}, "meaning": {"type": "string"}, "gloss": {"type": "string"}},
-        "required": ["word", "meaning", "gloss"], "additionalProperties": False}}},
-    "required": ["words"], "additionalProperties": False,
+    "properties": {
+        "words": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"word": {"type": "string"}, "meaning": {"type": "string"}, "gloss": {"type": "string"},
+                           "motion": {"type": "string", "enum": MOTION_IDS}, "ironic": {"type": "boolean"}},
+            "required": ["word", "meaning", "gloss", "motion", "ironic"], "additionalProperties": False}},
+        "irony": {"type": "object", "properties": {"ironic": {"type": "boolean"}, "why": {"type": "string"}},
+                  "required": ["ironic", "why"], "additionalProperties": False},
+    },
+    "required": ["words", "irony"], "additionalProperties": False,
 }
 
 MOCK_MEANINGS = {"cold": "chilly", "sharp": "razor", "heavy": "weighty"}
@@ -117,12 +134,12 @@ def meanings(text):
         for m in WORD.finditer(text):
             w = m.group().lower()
             if w == "cold" and (" to " in lower or "she" in lower or "he " in lower):
-                out.append({"word": m.group(), "meaning": "aloof", "gloss": "unfriendly"})
+                out.append({"word": m.group(), "meaning": "aloof", "gloss": "unfriendly", "motion": "alone/distant", "ironic": False})
             elif w in MOCK_MEANINGS:
-                out.append({"word": m.group(), "meaning": MOCK_MEANINGS[w], "gloss": "literal"})
-        return out
+                out.append({"word": m.group(), "meaning": MOCK_MEANINGS[w], "gloss": "literal", "motion": "tremble/shiver", "ironic": False})
+        return {"words": out, "irony": {"ironic": False, "why": "mock"}}
     if CLAUDE is None:
-        raise RuntimeError("Claude is not set up (pip install anthropic, then set ANTHROPIC_API_KEY)")
+        return {}
     kwargs = dict(
         model=MODEL, max_tokens=4000, system=SYSTEM,
         messages=[{"role": "user", "content": text}],
@@ -133,9 +150,9 @@ def meanings(text):
     except anthropic.BadRequestError:
         resp = CLAUDE.messages.create(**kwargs)
     if resp.stop_reason == "refusal":
-        return []
+        return {}
     txt = next((b.text for b in resp.content if b.type == "text"), "")
-    return json.loads(txt).get("words", []) if txt else []
+    return json.loads(txt) if txt else {}
 
 # ---------------------------------------------------------------- backup: the word model picks the sense
 # When Claude is unavailable, ambiguous demo words choose between two senses by feeling alone:
@@ -177,9 +194,10 @@ def read(text):
         except Exception as e:
             scores, errors["scores"] = [], f"Quadrillion: {e}"
         try:
-            means = fm.result()
+            cl = fm.result() or {}
         except Exception as e:
-            means, errors["meaning"] = [], f"Claude: {getattr(e, 'message', e)}"
+            cl, errors["meaning"] = {}, f"Claude: {getattr(e, 'message', e)}"
+        means = cl.get("words", [])
         try:
             ir = fi.result()
         except Exception:
@@ -203,6 +221,10 @@ def read(text):
             item["meaning"] = re.sub(r"[^a-z’'-]", "", mm.get("meaning", "").lower())[:30]
             item["gloss"] = mm.get("gloss", "")[:40]
             item["by"] = "claude"
+            if mm.get("motion") in MOTION_IDS:
+                item["motion"] = mm["motion"]  # "none" too: Claude chose no motion
+            if mm.get("ironic"):
+                item["ironic"] = True
         elif k in SENSES and item.get("scores") and not MOCK:
             try:
                 ps = pick_sense(k, item["scores"])
@@ -211,7 +233,7 @@ def read(text):
             if ps:
                 item.update(ps, by="scores")
         out.append(item)
-    return {"words": out, "errors": errors, "irony": ir}
+    return {"words": out, "errors": errors, "irony": ir, "claude_irony": cl.get("irony")}
 
 # ---------------------------------------------------------------- HTTP
 class Handler(SimpleHTTPRequestHandler):
