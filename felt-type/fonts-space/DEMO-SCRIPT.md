@@ -32,13 +32,16 @@ Then CLIP looked at those pictures. CLIP is an AI from OpenAI that learned from 
 "There are 33 hand-made animations, each tied to a feeling, like tremble for cold or sink for heavy. In this first part, the page looks each word up in a word list sorted by feeling. If a word isn't on the list, it doesn't move. In the next parts a reasoning model chooses the motion instead, so any word works."
 
 **My word model (Quadrillion):**
-"The little marks around words, like the smell wisps over stinky, come from a model I trained myself. It's a small open language model, Qwen2.5 with 1.5 billion parameters, that I fine-tuned on Quadrillion. For every word it gives eight scores: how pleasant it is, how energetic, how powerful, and how strongly it brings up sight, sound, touch, smell and taste. It learned from published studies where people rated thousands of words."
+"Under the sentence there's a row of Senses buttons. That row is driven by a model I trained myself. It's a small open language model, Qwen2.5 with 1.5 billion parameters, that I fine-tuned on Quadrillion. For every word it gives eight scores: how pleasant it is, how energetic, how powerful, and how strongly it brings up sight, sound, touch, smell and taste. It learned from published studies where people rated thousands of words."
+
+**Click Smell.**
+"Now only the words my model says carry smell stay bright, and little wisps rise off them. Everything else fades."
+
+**Click Sound, then Touch.**
+"Sound gives words ripples, and touch gives them a dotted texture. Taste makes drops fall from them. Click Off to go back."
 
 **Double-click stinky.**
-"Here are its scores. Touch and smell are high and pleasantness is near zero, so it gets the smell marks."
-
-**Click Smell in the Senses row.**
-"This lights up the words my model thinks carry smell."
+"And this is what my model scored stinky. Touch and smell are high and pleasantness is near zero."
 
 ---
 
