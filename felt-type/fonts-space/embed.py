@@ -6,6 +6,7 @@
    so the model sees letter shapes rather than a meaning).
 2. Embed the specimens with CLIP's image encoder and words with its text encoder (openai/clip-vit-large-patch14).
    Each side is centred on its own mean first, which narrows the known gap between image and text embeddings.
+   Fonts that sit close to every word are penalised (CSLS), so no single font wins everything.
 3. Every word ranks every font by cosine similarity: the typeface that looks most like the word.
 4. Evaluation against Google Fonts' expressive tags (designer ratings 0-100 such as Calm, Playful, Loud):
    zero-shot (similarity to "a <tag> font") and a trained ridge-regression probe (5-fold cross-validated).
@@ -71,9 +72,12 @@ def centre(X, mu):
 Imu, Tmu = I.mean(0), T.mean(0)
 Ic, Tc = centre(I, Imu), centre(T, Tmu)
 
-# word -> best fonts
+np.savez_compressed(OUT / 'embeddings.npz', fonts=I, words=T)
+# word -> best fonts. Hub correction (CSLS, Conneau et al. 2018): a font that sits close to every word
+# would win too often, so each font's score is lowered by its average similarity to its 50 nearest words.
 S = Tc @ Ic.T
-top = np.argsort(-S, axis=1)[:, :8]
+hub = np.sort(S, axis=0)[-50:].mean(0)
+top = np.argsort(-(2 * S - hub[None, :]), axis=1)[:, :8]
 match = {w: [int(j) for j in top[i]] for i, w in enumerate(words)}
 
 # ---- evaluation against human tags ----
