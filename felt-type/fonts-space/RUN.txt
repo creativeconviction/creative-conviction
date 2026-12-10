@@ -1,0 +1,17 @@
+FONT SPACE LIVE - run it on your laptop
+
+1. Open Terminal in this folder.
+2. One time only:   pip3 install anthropic
+3. Start it (paste your Quadrillion key between the quotes; it stays on your laptop):
+
+   QUADRILLION_KEY="qd_live_..." python3 server.py
+
+   To let Claude name the meaning of every word (optional), sign in first with
+   `ant auth login`, or add  ANTHROPIC_API_KEY="sk-ant-..."  before python3.
+   Without it, your word model picks the meaning itself for cold, sharp and heavy.
+
+4. Open http://localhost:8000 and scroll to SAME WORD, DIFFERENT MEANING.
+   Type in the two boxes, press READ THEM.
+
+Rehearse with no internet:   MOCK=1 python3 server.py
+Stop: Ctrl+C. Nothing typed is saved or logged.

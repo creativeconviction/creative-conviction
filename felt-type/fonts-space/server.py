@@ -1,0 +1,227 @@
+"""Font Space live server.
+
+Serves the Font Space page and answers POST /api/read for the live "Write it" panel:
+  - the fine-tuned word model on Quadrillion scores every word (valence, arousal, dominance, 5 senses)
+  - Claude reads the sentence and names what each word means *here* ("cold" -> "aloof")
+The page then styles each word as its meaning: the meaning word picks the typeface and the motion.
+
+Keys stay on this machine (environment variables), never in the page:
+  QUADRILLION_KEY   - the model's API key from app.quadrillion.ai
+  ANTHROPIC_API_KEY - for the meaning step (or sign in with `ant auth login`)
+
+Run:  python3 server.py      then open http://localhost:8000
+Nothing people type is stored or logged.
+"""
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PORT = int(os.environ.get("PORT", "8000"))
+QUAD_URL = "https://app.quadrillion.ai/v1/models/rayouf/qwen-word-affect-senses/predict"
+QUAD_KEY = os.environ.get("QUADRILLION_KEY", "")
+MOCK = os.environ.get("MOCK") == "1"  # offline rehearsal: fake scores and meanings
+MODEL = "claude-opus-5-5"
+MAX_CHARS = 200
+SERVED = {"/": "page.html", "/page.html": "page.html", "/fonts.json": "fonts.json",
+          "/match.json": "match.json", "/senses.json": "senses.json", "/eval.json": "eval.json"}
+
+try:
+    import anthropic
+    CLAUDE = anthropic.Anthropic()
+except Exception as e:  # missing package or credentials: the page still works, without meanings
+    print("meaning step off:", e, file=sys.stderr)
+    CLAUDE = None
+
+WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
+
+# ---------------------------------------------------------------- Quadrillion
+def quad_scores(text):
+    if MOCK:
+        import random
+        out = []
+        for m in WORD.finditer(text):
+            r = random.Random(m.group().lower() + text)
+            out.append({"word": m.group(), "start": m.start(), "end": m.end(),
+                        "scores": {k: round(r.random(), 3) for k in
+                                   ["valence", "arousal", "dominance", "visual", "auditory", "haptic", "olfactory", "gustatory"]}})
+        return out
+    if not QUAD_KEY:
+        raise RuntimeError("QUADRILLION_KEY is not set")
+    req = urllib.request.Request(QUAD_URL, data=json.dumps({"text": text}).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {QUAD_KEY}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read())
+    if isinstance(data, dict):  # tolerate {"words": [...]} or {"predictions": [...]}
+        data = data.get("words") or data.get("predictions") or data.get("output") or []
+    return data
+
+# ---------------------------------------------------------------- Claude: meaning in context
+SYSTEM = """You read one short sentence and say what each content word means in THIS sentence.
+For every word that carries meaning (skip articles, pronouns, prepositions, auxiliaries and other function words), give:
+- meaning: ONE common, concrete or vivid English word, lower case, that captures this word's sense in this sentence. Prefer a different word from the original when the sense is figurative or ambiguous (cold to a person -> "aloof"; cold coffee -> "chilly"; a heavy heart -> "sorrowful"; a sharp mind -> "brilliant"). If the plain sense is literal and clear, a close synonym or the word itself is fine.
+- gloss: 1 to 3 plain lower-case words naming the sense (e.g. "unfriendly", "temperature").
+Copy each word exactly as written, in order."""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {"words": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"word": {"type": "string"}, "meaning": {"type": "string"}, "gloss": {"type": "string"}},
+        "required": ["word", "meaning", "gloss"], "additionalProperties": False}}},
+    "required": ["words"], "additionalProperties": False,
+}
+
+MOCK_MEANINGS = {"cold": "chilly", "sharp": "razor", "heavy": "weighty"}
+
+def meanings(text):
+    if MOCK:
+        lower = text.lower()
+        out = []
+        for m in WORD.finditer(text):
+            w = m.group().lower()
+            if w == "cold" and (" to " in lower or "she" in lower or "he " in lower):
+                out.append({"word": m.group(), "meaning": "aloof", "gloss": "unfriendly"})
+            elif w in MOCK_MEANINGS:
+                out.append({"word": m.group(), "meaning": MOCK_MEANINGS[w], "gloss": "literal"})
+        return out
+    if CLAUDE is None:
+        raise RuntimeError("Claude is not set up (pip install anthropic, then set ANTHROPIC_API_KEY)")
+    kwargs = dict(
+        model=MODEL, max_tokens=4000, system=SYSTEM,
+        messages=[{"role": "user", "content": text}],
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+    )
+    try:  # with server-side refusal fallback
+        resp = CLAUDE.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+    except anthropic.BadRequestError:
+        resp = CLAUDE.messages.create(**kwargs)
+    if resp.stop_reason == "refusal":
+        return []
+    txt = next((b.text for b in resp.content if b.type == "text"), "")
+    return json.loads(txt).get("words", []) if txt else []
+
+# ---------------------------------------------------------------- backup: the word model picks the sense
+# When Claude is unavailable, ambiguous demo words choose between two senses by feeling alone:
+# the sense whose own valence/arousal/dominance (scored by the same model) sits closest to the word's
+# scores in this sentence wins. Checked on the demo sentences: right for cold, sharp, heavy.
+SENSES = {
+    "cold": [("chilly", "temperature", "chilly"), ("aloof", "unfriendly", "unfriendly")],
+    "sharp": [("razor", "cutting edge", "razor"), ("brilliant", "clever", "brilliant")],
+    "heavy": [("downpour", "lots of water", "downpour"), ("sorrowful", "sad", "sorrowful")],
+}
+VAD = ("valence", "arousal", "dominance")
+_probe = {}
+
+def probe(word):
+    if word not in _probe:
+        r = quad_scores(word)
+        _probe[word] = r[0]["scores"] if r else None
+    return _probe[word]
+
+def pick_sense(word, scores):
+    best = None
+    for meaning, gloss, p in SENSES[word]:
+        ps = probe(p)
+        if not ps:
+            return None
+        d = sum((scores.get(k, 0) - ps.get(k, 0)) ** 2 for k in VAD)
+        if best is None or d < best[0]:
+            best = (d, meaning, gloss)
+    return best and {"meaning": best[1], "gloss": best[2]}
+
+def read(text):
+    with ThreadPoolExecutor(2) as pool:
+        fq, fm = pool.submit(quad_scores, text), pool.submit(meanings, text)
+        out, errors = [], {}
+        try:
+            scores = fq.result()
+        except urllib.error.HTTPError as e:
+            scores, errors["scores"] = [], f"Quadrillion said {e.code}" + (" (check the key)" if e.code in (401, 403) else "")
+        except Exception as e:
+            scores, errors["scores"] = [], f"Quadrillion: {e}"
+        try:
+            means = fm.result()
+        except Exception as e:
+            means, errors["meaning"] = [], f"Claude: {getattr(e, 'message', e)}"
+    # line everything up on the sentence's own words
+    byword = {}
+    for s in scores or []:
+        if isinstance(s, dict) and s.get("word"):
+            byword.setdefault(s["word"].lower().strip("'’"), []).append(s.get("scores") or {})
+    mean = {}
+    for m in means:
+        mean.setdefault(m.get("word", "").lower(), []).append(m)
+    for m in WORD.finditer(text):
+        w = m.group()
+        k = w.lower()
+        item = {"word": w, "start": m.start(), "end": m.end()}
+        if byword.get(k):
+            item["scores"] = byword[k].pop(0)
+        if mean.get(k):
+            mm = mean[k].pop(0)
+            item["meaning"] = re.sub(r"[^a-z’'-]", "", mm.get("meaning", "").lower())[:30]
+            item["gloss"] = mm.get("gloss", "")[:40]
+            item["by"] = "claude"
+        elif k in SENSES and item.get("scores") and not MOCK:
+            try:
+                ps = pick_sense(k, item["scores"])
+            except Exception:
+                ps = None
+            if ps:
+                item.update(ps, by="scores")
+        out.append(item)
+    return {"words": out, "errors": errors}
+
+# ---------------------------------------------------------------- HTTP
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *a):  # no request logging: sentences never touch disk or console
+        pass
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
+    def do_GET(self):
+        name = SERVED.get(self.path.split("?")[0])
+        if not name:
+            return self.send_error(404)
+        body = (HERE / name).read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8" if name.endswith(".html") else "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        if self.path != "/api/read":
+            return self.send_error(404)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 2000:
+            return self.send_error(413)
+        try:
+            text = str(json.loads(self.rfile.read(n) or b"{}").get("text", "")).strip()[:MAX_CHARS]
+        except Exception:
+            return self.send_error(400)
+        res = read(text) if text else {"words": [], "errors": {}}
+        body = json.dumps(res).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+if __name__ == "__main__":
+    print(f"Font Space live: http://localhost:{PORT}" + ("   (MOCK mode)" if MOCK else ""))
+    if not MOCK:
+        print("  scores :", "ready" if QUAD_KEY else "QUADRILLION_KEY not set")
+        print("  meaning:", "ready" if CLAUDE else "off")
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

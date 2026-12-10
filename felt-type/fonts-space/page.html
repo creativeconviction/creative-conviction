@@ -95,6 +95,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 /* context: the same word in two sentences */
 section.context { margin-top: 70px; }
+.live { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 12px 0 26px; }
+.live-in { flex: 1 1 260px; min-width: 0; font: 400 20px var(--type); color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--mute); padding: 6px 2px; }
+.live-in:focus { outline: none; border-bottom-color: var(--ink); }
+#live-out { width: 100%; }
+.live .ctx-row .word { position: relative; }
+.live .nums { display: block; font: 400 11px var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); margin-top: 2px; max-width: 15em; line-height: 1.5; }
+.live .nums b { color: var(--ink); font-weight: 700; }
+.live .ctx-row .plain { padding-bottom: calc(11px * 1.3 + 32px + 15px); }
 .ctx-pick { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 10px 0 18px; }
 .ctx-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.12em 0.3em; font-size: clamp(32px, 4.6vw, 68px); line-height: 1.15; padding: 22px 0 18px; border-top: 0.5px solid var(--mute); }
 .ctx-row .plain { font-family: var(--display); color: var(--mute); font-weight: 300; padding-bottom: calc(11px * 1.3 + 32px); }
@@ -317,6 +325,13 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 
   <section class="context" aria-labelledby="ctx-h">
     <span class="label" id="ctx-h">Same word, different meaning</span>
+    <form class="live" id="live" hidden>
+      <input class="live-in" id="live-a" value="the coffee is cold" maxlength="200" autocomplete="off" spellcheck="false" aria-label="First sentence">
+      <input class="live-in" id="live-b" value="she was cold to me" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Second sentence">
+      <button class="link" id="live-go" type="submit">Read them</button>
+      <span class="sense-note" id="live-note" style="margin-left:0"></span>
+      <div id="live-out"></div>
+    </form>
     <div class="ctx-pick" id="ctx-pick"></div>
     <div id="ctx"></div>
     <p class="sense-note" style="margin-left:0">The meaning of each highlighted word in these examples is written in for the demo. Its typeface, motion and senses then follow that meaning, not the spelling.</p>
@@ -1501,6 +1516,57 @@ function showContext(k) {
     return row;
   }));
 }
+// ---------- live: write two sentences, read them now ----------
+// Only when the page is served by server.py: it asks the fine-tuned word model (Quadrillion) for scores
+// and Claude for what each word means here. Nothing typed is stored.
+const NUMS = [['valence', 'feel'], ['arousal', 'energy'], ['haptic', 'touch'], ['gustatory', 'taste']];
+function numsOf(sc, other) {
+  const d = el('span', 'nums');
+  if (!sc) return d;
+  NUMS.forEach(([k, n], i) => {
+    if (i) d.append(' · ');
+    const v = Math.round(sc[k] * 100);
+    if (other && Math.abs(sc[k] - other[k]) >= 0.15) { const b = el('b'); b.textContent = `${n} ${v}`; d.append(b); }
+    else d.append(`${n} ${v}`);
+  });
+  return d;
+}
+function liveRow(res, twin) {
+  const row = el('div', 'ctx-row');
+  const shown = res.words.filter(w => w.meaning && !STOP.has(w.word.toLowerCase()));
+  const tag = el('span', 'ctx-tag');
+  tag.textContent = shown.map(w => w.meaning === w.word.toLowerCase() ? w.word : `${w.word} → ${w.meaning}${w.gloss ? ` (${w.gloss})` : ''}`).join('   ') || ' ';
+  row.append(tag);
+  for (const w of res.words) {
+    const other = twin && twin.words.find(t => t.word.toLowerCase() === w.word.toLowerCase());
+    if (w.meaning && !STOP.has(w.word.toLowerCase()) && (lookup(w.meaning) || feelOf(w.meaning))) {
+      const box = ctxWord(w.word, { meaning: w.meaning });
+      const cap = box.querySelector('.fam');
+      cap.textContent = cap.textContent.replace(/^means “[^”]*”( · )?/, '');
+      box.append(numsOf(w.scores, other && other.scores));
+      row.append(box);
+    } else {
+      const p = el('span', 'plain'); p.textContent = w.word;
+      row.append(p);
+    }
+  }
+  return row;
+}
+async function liveRead(ev) {
+  ev && ev.preventDefault();
+  const note = $('live-note'); note.textContent = 'Reading…';
+  const ask = t => fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t }) }).then(r => r.json());
+  try {
+    const [a, b] = await Promise.all([ask($('live-a').value), ask($('live-b').value)]);
+    $('live-out').replaceChildren(liveRow(a, b), liveRow(b, a));
+    const errs = [...new Set([...Object.values(a.errors || {}), ...Object.values(b.errors || {})])];
+    const by = [...a.words, ...b.words].some(w => w.by === 'scores');
+    note.textContent = by ? 'Meaning picked by the word model’s own scores. Bold = differs between the two sentences.' : errs.length ? errs.join(' · ') : 'Meanings: Claude. Numbers: the fine-tuned word model, live. Bold = differs between the two sentences.';
+  } catch (e) { note.textContent = 'The live server is not answering.'; }
+}
+fetch('api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"text":""}' })
+  .then(r => { if (r.ok) { $('live').hidden = false; $('live').addEventListener('submit', liveRead); } }).catch(() => {});
+
 // ---------- clash: oxymorons ----------
 // Each word is styled on its own; fx fills in where a word has no feeling, or where its own would blur the contrast.
 const CLASH = [
