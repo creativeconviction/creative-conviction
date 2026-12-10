@@ -211,6 +211,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 .part { margin: 64px 0 18px; max-width: 72ch; }
 header + .part { margin-top: 44px; }
 .part p.part-q { font: 700 18px/1.3 var(--display); color: var(--ink); margin: -2px 0 8px; }
+.part p.part-src { font: 400 12px/1.5 var(--type); color: var(--mute); margin: 6px 0 0; max-width: 72ch; }
 .part-n { font: 700 12px var(--type); letter-spacing: 0.1em; color: var(--mute); }
 .part h2 { font: 800 clamp(22px, 2.3vw, 30px)/1.15 var(--display); letter-spacing: -0.01em; margin: 6px 0 8px; color: var(--ink); }
 .part p { font: 400 15px/1.55 var(--display); letter-spacing: 0; color: var(--mute); margin: 0; }
@@ -273,6 +274,19 @@ body.dragging { user-select: none; cursor: col-resize; }
 .refs-tags { color: var(--mute) !important; }
 .refs-papers { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 14px 0 8px; }
 .refs img { cursor: zoom-in; }
+.scorecard { position: fixed; z-index: 30; width: 260px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 4px; padding: 14px 16px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font: 400 12px/1.4 var(--type); }
+.scorecard[hidden] { display: none; }
+.scorecard h5 { font: 800 22px/1.1 var(--display); margin: 0 0 10px; }
+.scorecard .sc-row { display: grid; grid-template-columns: 64px 1fr 34px; gap: 8px; align-items: center; margin: 5px 0; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.scorecard .sc-bar { height: 6px; background: var(--faint); border-radius: 3px; overflow: hidden; }
+.scorecard .sc-bar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+.scorecard .sc-row b { text-align: right; font-weight: 700; }
+.scorecard .sc-gap { height: 6px; }
+.scorecard p { margin: 10px 0 0; color: var(--mute); font-size: 11px; }
+.cos-fig { margin: 14px 0 6px; }
+.cos-fig svg { width: 100%; max-width: 560px; height: auto; display: block; }
+.cos-fig text { font: 400 13px var(--display); fill: var(--ink); }
+.cos-fig .t-mute { fill: var(--mute); font-size: 12px; }
 .lightbox { position: fixed; inset: 0; z-index: 40; background: rgba(11, 11, 12, 0.86); display: flex; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out; }
 .lightbox[hidden] { display: none; }
 .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; background: var(--paper); border-radius: 2px; }
@@ -400,6 +414,7 @@ body.dragging { user-select: none; cursor: col-resize; }
     <span class="part-n">01</span>
     <h2>Every word finds its typeface</h2>
     <p>Type a sentence. Each word gets the font that sits closest to it on a map where fonts and words share one space, and a motion from Felt Type’s library of feelings. This part reads each word on its own, without the sentence around it.</p>
+      <p class="part-src">(Font: font map, CLIP · Motion: hand-built library and word list · Smell, sound, touch and taste marks: my word model, Qwen2.5 1.5B fine-tuned on Quadrillion · Double-click any word to see its scores)</p>
   </div>
 
   <div class="write">
@@ -435,6 +450,7 @@ body.dragging { user-select: none; cursor: col-resize; }
       <h2 id="ctx-h">Meanings change in the context of a sentence</h2>
       <p class="part-q">How do you visualize sarcasm?</p>
       <p>The same word can mean different things. Here a reasoning model reads the whole sentence and decides what each word means in it, and that meaning chooses the font and the motion. The numbers under each word come from a small model I fine-tuned to score what a word evokes. When a word is used ironically, it shows both what it says and what it means.</p>
+      <p class="part-src">(Meaning, motion and irony: Claude, reading the sentence · Font: font map, CLIP · Numbers under each word: my word model · Double-click any word to see its scores)</p>
     </div>
     <form class="live" id="live" hidden>
       <label class="live-l" for="live-pick">Try</label>
@@ -476,6 +492,7 @@ body.dragging { user-select: none; cursor: col-resize; }
       <span class="part-n">03</span>
       <h2 id="clash-h">Words that fight</h2>
       <p>Two words with opposite meanings, each set in its own typeface and motion, so you can see the contradiction.</p>
+      <p class="part-src">(Meaning and motion: Claude · Font: font map, CLIP · Numbers: my word model)</p>
     </div>
     <form class="clash-form" id="clash-form">
       <input class="live-in" id="clash-a" value="deafening" maxlength="30" autocomplete="off" spellcheck="false" aria-label="First word">
@@ -492,6 +509,7 @@ body.dragging { user-select: none; cursor: col-resize; }
       <span class="part-n">04</span>
       <h2 id="map-h">A map of 619 fonts</h2>
       <p>Every Google Font, placed by how it feels. Change the axes to explore, and click any font to copy it into your own work.</p>
+      <p class="part-src">(Positions: CLIP, with directions trained on Google Fonts’ ratings from people)</p>
     </div>
     <div class="mapbar">
       <span class="label">All 619 fonts</span>
@@ -518,17 +536,18 @@ body.dragging { user-select: none; cursor: col-resize; }
       <span class="part-n">05</span>
       <h2 id="proof-h">Does the model see fonts the way people do?</h2>
       <p>Google Fonts asked people to rate its fonts on 20 feelings, such as calm, playful and vintage. For each feeling, we ranked the fonts by the model’s score and compared that ranking with people’s. The score is a rank correlation: 1 means the model puts the fonts in exactly the same order as people, 0 means its order has nothing to do with theirs, and a negative score means it tends to get the order backwards.</p>
+      <p class="part-src">(Untrained CLIP versus CLIP trained on people’s ratings · Ratings: Google Fonts)</p>
     </div>
     <div class="proof-grid">
       <div>
         <div class="headline"><span class="h-zs" id="h-zs"></span><span class="h-arrow">→</span><span class="h-pr" id="h-pr"></span></div>
         <p class="proof-note">Average across the 20 feelings.</p>
-        <p class="proof-note"><b class="c-zs">Looking only.</b> The model compares the picture of each font with words like “a playful font”, with no training at all.</p>
-        <p class="proof-note"><b class="c-pr">After learning from people.</b> A small add-on learns from people’s ratings, then is tested on fonts it has never seen.</p>
-        <p class="proof-note">The font each word gets in parts 1 to 3 comes from the looking-only comparison. The learned version places fonts on the map in part 4.</p>
+        <p class="proof-note"><b class="c-zs">Untrained CLIP.</b> CLIP exactly as it comes: it compares the picture of each font with words like “a playful font”. I taught it nothing.</p>
+        <p class="proof-note"><b class="c-pr">Trained on people’s ratings.</b> I added a small layer on top of CLIP that learned from people’s ratings, then tested it on fonts it had never seen.</p>
+        <p class="proof-note">The font each word gets in parts 1 to 3 comes from untrained CLIP. The learned version places fonts on the map in part 4.</p>
       </div>
       <div>
-        <div class="key"><span><i class="c-zs-bg"></i>Looking only</span><span><i class="c-pr-bg"></i>After learning from people</span></div>
+        <div class="key"><span><i class="c-zs-bg"></i>Untrained CLIP</span><span><i class="c-pr-bg"></i>Trained on people’s ratings</span></div>
         <div class="dumb" id="bars" role="list"></div>
         <div class="dumb-axis" aria-hidden="true"><span style="left:0%">−0.4</span><span style="left:28.57%">0</span><span style="left:64.29%">0.5</span><span style="left:100%">1</span></div>
         <p class="axis-title">Agreement with people’s ratings: 1 means the same order as people, 0 means no relation, below 0 means roughly the opposite order</p>
@@ -560,6 +579,27 @@ body.dragging { user-select: none; cursor: col-resize; }
     <li>CLIP, an AI that learned from 400 million pictures with captions, puts each font picture and each word (“a stinky font”) on one shared map, so pictures and words can be compared.</li>
     <li>A word’s font is the font sitting closest to it on that map. I kept the 8 closest for every word: number 1 is used, the rest are runners-up.</li>
     <li>To check it, I compared the map with Google Fonts’ own ratings from people (part 5 of the page).</li>
+    <li>How “closest” is measured: CLIP turns every picture and every word into an arrow (a list of 768 numbers). Two arrows pointing the same way are close; the score for that is called cosine similarity.</li>
+  </ul>
+  <figure class="cos-fig">
+    <svg viewBox="0 0 560 250" role="img" aria-label="Diagram: the arrow for the word stinky points almost the same way as the arrow for the font Mansalva, a small angle and high similarity, and far from the arrow for Roboto, a wide angle and low similarity.">
+      <line x1="40" y1="220" x2="530" y2="220" stroke="var(--faint)"/>
+      <line x1="40" y1="220" x2="40" y2="20" stroke="var(--faint)"/>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+      <line x1="40" y1="220" x2="300" y2="50" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ah)"/>
+      <line x1="40" y1="220" x2="350" y2="85" stroke="var(--c-pr)" stroke-width="2.5" marker-end="url(#ah)"/>
+      <line x1="40" y1="220" x2="500" y2="200" stroke="var(--c-zs)" stroke-width="2.5" marker-end="url(#ah)"/>
+      <path d="M 132 159.8 A 110 110 0 0 1 140.9 176.1" fill="none" stroke="var(--c-pr)" stroke-width="2"/>
+      <path d="M 182.2 126.9 A 170 170 0 0 1 209.8 212.6" fill="none" stroke="var(--c-zs)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="306" y="44">word: “a stinky font”</text>
+      <text x="356" y="80">font: Mansalva</text>
+      <text x="420" y="190">font: Roboto</text>
+      <text x="196" y="132" class="t-mute">small angle = close (picked)</text>
+      <text x="222" y="196" class="t-mute">wide angle = far</text>
+    </svg>
+    <figcaption class="refs-fine">A simplified picture. The real map has 768 directions, not two, but closeness works the same way.</figcaption>
+  </figure>
+  <ul class="refs-list">
     <li>Builds on: CLIP (Radford et al., OpenAI, 2021); the hubness correction from Conneau et al. (2018); and earlier work linking fonts to words, such as O’Donovan et al. (2014) on crowdsourced font attributes and Shirani et al. (2020) on choosing fonts from text.</li>
   </ul>
 
@@ -625,6 +665,7 @@ body.dragging { user-select: none; cursor: col-resize; }
   </div>
   <p class="refs-fine">Related reading: ValNorm, by Toney-Wails and Caliskan, measures how pleasant words are across languages and centuries.</p>
 </aside>
+<div class="scorecard" id="scorecard" role="dialog" aria-label="Word model scores" hidden></div>
 <div class="lightbox" id="lightbox" hidden><img alt=""><button class="link" type="button">Close</button></div>
 
 <script>
@@ -1832,13 +1873,13 @@ function liveRow(res, twin) {
     const other = twin && twin.words.find(t => t.word.toLowerCase() === w.word.toLowerCase());
     const fx = fxOf(w.motion);
     if (w.ironic && w.meaning) {
-      const box = maskWord(w);
+      const box = maskWord(w); box._sc = w.scores; box._w = w.word; box._w = w.word;
       box.append(numsOf(w.scores, other && other.scores));
       row.append(box);
       continue;
     }
     if (w.meaning && !STOP.has(w.word.toLowerCase()) && (lookup(w.meaning) || (fx && fx !== 'none') || feelOf(w.meaning))) {
-      const box = ctxWord(w.word, { meaning: w.meaning, fx });
+      const box = ctxWord(w.word, { meaning: w.meaning, fx }); box._sc = w.scores; box._w = w.word;
       const cap = box.querySelector('.fam');
       cap.textContent = cap.textContent.replace(/^means “[^”]*”( · )?/, '');
       box.append(numsOf(w.scores, other && other.scores));
@@ -2085,7 +2126,7 @@ function buildProof() {
   const bars = $('bars'), tip = el('div', 'dtip'); tip.hidden = true; document.body.append(tip);
   for (const [t, r] of rows) {
     const row = el('div', 'drow'); row.setAttribute('role', 'listitem');
-    row.setAttribute('aria-label', `${t}: looking only ${r.zero_shot.toFixed(2)}, after learning ${r.probe.toFixed(2)}`);
+    row.setAttribute('aria-label', `${t}: untrained ${r.zero_shot.toFixed(2)}, trained ${r.probe.toFixed(2)}`);
     const n = el('span'); n.textContent = t;
     const tr = el('span', 'dtrack');
     const line = el('span', 'dline'), z = el('span', 'ddot zs'), p = el('span', 'ddot pr');
@@ -2097,7 +2138,7 @@ function buildProof() {
     tr.append(line, z, p);
     const v = el('span', 'dv'); v.textContent = r.probe.toFixed(2);
     row.append(n, tr, v); bars.append(row);
-    row.addEventListener('mousemove', e => { tip.hidden = false; tip.textContent = `${t} · looking only ${r.zero_shot.toFixed(2)} → after learning ${r.probe.toFixed(2)}`; tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`; });
+    row.addEventListener('mousemove', e => { tip.hidden = false; tip.textContent = `${t} · untrained ${r.zero_shot.toFixed(2)} → trained ${r.probe.toFixed(2)}`; tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`; });
     row.addEventListener('mouseleave', () => { tip.hidden = true; });
   }
   const mean = k => rows.reduce((s, [, r]) => s + r[k], 0) / rows.length;
@@ -2129,6 +2170,37 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('lightbox').hidden) $('lightbox').hidden = true; else if (!$('refs').hidden) setRefs(false);
 });
+
+// double-click any word to see what the fine-tuned word model scored it
+const SC_ROWS = [['valence', 'Feeling'], ['arousal', 'Energy'], ['dominance', 'Control'], null, ['visual', 'Sight'], ['auditory', 'Sound'], ['haptic', 'Touch'], ['olfactory', 'Smell'], ['gustatory', 'Taste']];
+document.addEventListener('dblclick', e => {
+  const box = e.target.closest('.word'); const card = $('scorecard');
+  if (!box) { card.hidden = true; return; }
+  const word = box._w || box.dataset.word || (box.querySelector('.glyphs') || box).textContent.trim();
+  const sc = box._sc || senseScores(word);
+  card.textContent = '';
+  const h = el('h5'); h.textContent = word; card.append(h);
+  if (!sc) { const p = el('p'); p.textContent = 'No scores for this word yet. Is the server running?'; card.append(p); }
+  else {
+    for (const r of SC_ROWS) {
+      if (!r) { card.append(el('div', 'sc-gap')); continue; }
+      if (sc[r[0]] == null) continue;
+      const row = el('div', 'sc-row'); const n = el('span'); n.textContent = r[1];
+      const bar = el('span', 'sc-bar'); const f = el('i'); f.style.width = Math.round(sc[r[0]] * 100) + '%'; bar.append(f);
+      const v = el('b'); v.textContent = Math.round(sc[r[0]] * 100); row.append(n, bar, v); card.append(row);
+    }
+    const p = el('p'); p.textContent = '0 = not at all, 100 = very. My word model (Qwen2.5 1.5B, fine-tuned on Quadrillion), reading this word in its sentence.'; card.append(p);
+  }
+  card.hidden = false; scShown = Date.now();
+  const r = box.getBoundingClientRect(), W = 260, H = card.offsetHeight;
+  card.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px';
+  card.style.top = (r.bottom + H + 12 < innerHeight ? r.bottom + 8 : Math.max(8, r.top - H - 8)) + 'px';
+  window.getSelection && window.getSelection().removeAllRanges();
+});
+document.addEventListener('click', e => { if (!e.target.closest('#scorecard')) $('scorecard').hidden = true; }, true);
+let scShown = 0;
+addEventListener('scroll', () => { if (Date.now() - scShown > 600) $('scorecard').hidden = true; }, { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('scorecard').hidden = true; });
 // click any reference image to see it large
 $('refs').addEventListener('click', e => {
   const img = e.target.closest('img'); if (!img) return;
