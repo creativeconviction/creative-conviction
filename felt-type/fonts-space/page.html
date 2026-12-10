@@ -1,0 +1,292 @@
+<title>Font Space</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: built for a projector. A huge sentence that picks its own type, the map of every font, then the evidence. */
+:root {
+  --paper: #ffffff;
+  --ink: #0b0b0c;
+  --mute: #74737a;
+  --faint: #e4e3e8;
+  --dot: #b9b8bf;
+  --hot: #0b0b0c;
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --type: 'American Typewriter', 'Courier Prime', 'Courier New', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0c0c0d; --ink: #f2f1ed; --mute: #8f8d94; --faint: #26252a; --dot: #4a4950; --hot: #f2f1ed; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #0c0c0d; --ink: #f2f1ed; --mute: #8f8d94; --faint: #26252a; --dot: #4a4950; --hot: #f2f1ed; color-scheme: dark; }
+body { background: var(--paper); color: var(--ink); font: 13px/1.55 var(--type); letter-spacing: 0.04em; margin: 0; }
+.page { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 26px 90px; overflow-x: clip; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+h1 { font: 800 clamp(24px, 2.4vw, 32px)/1 var(--display); margin: 0; letter-spacing: -0.01em; }
+.lede { color: var(--mute); max-width: 70ch; margin: 10px 0 0; font-size: 14px; letter-spacing: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.label { text-transform: uppercase; color: var(--mute); }
+.link { text-transform: uppercase; color: var(--mute); }
+.link:hover, .link[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+/* 1. the sentence */
+.write { margin-top: 38px; display: flex; gap: 14px; align-items: center; }
+#line { flex: 1; min-width: 0; font: 400 clamp(18px, 1.7vw, 22px)/1.4 var(--display); letter-spacing: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 2px; padding: 12px 14px; }
+.btn { border: 1px solid var(--ink); border-radius: 2px; padding: 11px 18px; text-transform: uppercase; white-space: nowrap; }
+.btn.solid { background: var(--ink); color: var(--paper); }
+.tries { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
+.stage { margin-top: 34px; min-height: 2.4em; font-size: clamp(40px, 6.4vw, 100px); line-height: 1.15; display: flex; flex-wrap: wrap; gap: 0.1em 0.34em; align-items: flex-end; }
+.word { display: inline-flex; flex-direction: column; align-items: flex-start; cursor: pointer; border-radius: 4px; padding: 0 0.04em; }
+.word .glyphs { white-space: nowrap; }
+.word .fam { font: 400 11px/1.3 var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); margin-top: 6px; min-height: 1.3em; white-space: nowrap; }
+.word.plain .glyphs { font-family: var(--display); color: var(--mute); font-weight: 300; }
+.word.on { outline: 1px dashed var(--dot); outline-offset: 8px; }
+.alts { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.alt { border: 1px solid var(--faint); border-radius: 2px; padding: 12px 12px 10px; text-align: left; display: grid; gap: 6px; min-width: 0; }
+.alt:hover, .alt[aria-pressed="true"] { border-color: var(--ink); }
+.alt .g { font-size: 34px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.alt .n { color: var(--mute); text-transform: uppercase; font-size: 11px; display: flex; justify-content: space-between; gap: 8px; }
+
+/* 2. the map */
+section.map { margin-top: 80px; }
+.mapbar { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin-bottom: 12px; }
+.mapbar label { display: flex; gap: 10px; align-items: center; }
+select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 2px; padding: 6px 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+.mapwrap { position: relative; border: 1px solid var(--faint); border-radius: 2px; height: min(74vh, 720px); min-height: 420px; overflow: hidden; }
+.pt { position: absolute; transform: translate(-50%, -50%); font-size: 22px; line-height: 1; color: var(--dot); transition: left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1), color .3s, font-size .3s; white-space: nowrap; cursor: default; }
+.pt.hit { color: var(--hot); font-size: 40px; z-index: 2; }
+.pt.hit::after { content: attr(data-rank); position: absolute; top: -0.4em; right: -0.7em; font: 700 11px var(--type); color: var(--mute); }
+.axis { position: absolute; font: 400 11px var(--type); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); pointer-events: none; }
+.tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--ink); padding: 6px 9px; font-size: 12px; z-index: 5; white-space: nowrap; }
+.mapword { position: absolute; left: 16px; bottom: 12px; font-size: 30px; }
+
+/* 3. evidence */
+section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px 48px; }
+@media (max-width: 860px) { section.proof { grid-template-columns: 1fr; } .write { flex-direction: column; align-items: stretch; } }
+.proof h2 { font: 700 clamp(22px, 2.2vw, 30px)/1.15 var(--display); margin: 0 0 12px; letter-spacing: -0.01em; }
+.proof p { letter-spacing: 0; font-size: 14px; color: var(--mute); max-width: 58ch; margin: 0 0 10px; }
+.big { font: 800 clamp(48px, 6vw, 84px)/1 var(--display); color: var(--ink); letter-spacing: -0.02em; }
+.bars { display: grid; gap: 7px; }
+.bar { display: grid; grid-template-columns: 12ch minmax(0, 1fr) 6ch; gap: 12px; align-items: center; font-size: 12px; text-transform: uppercase; }
+.bar .track { position: relative; height: 16px; }
+.bar .zs, .bar .pr { position: absolute; left: 0; height: 7px; }
+.bar .zs { top: 0; background: var(--dot); }
+.bar .pr { top: 9px; background: var(--ink); }
+.bar .v { text-align: right; font-variant-numeric: tabular-nums; }
+.key { display: flex; gap: 18px; margin: 0 0 12px; font-size: 12px; text-transform: uppercase; color: var(--mute); }
+.key i { display: inline-block; width: 18px; height: 7px; margin-right: 6px; vertical-align: middle; }
+.credit { margin-top: 70px; color: var(--mute); letter-spacing: 0; font-size: 13px; max-width: 80ch; }
+</style>
+
+<div class="page">
+  <header>
+    <div>
+      <h1>Font Space</h1>
+      <p class="lede">Every word picks the typeface that looks like what it means. Fonts and words share one space: a model that learned from 400 million captioned images looks at each font, and reads each word.</p>
+    </div>
+  </header>
+
+  <div class="write">
+    <input id="line" aria-label="Write a sentence" value="the stinky monster ate a velvet cupcake during the thunderstorm" autocomplete="off" spellcheck="false">
+    <button class="btn solid" id="go">Set it</button>
+  </div>
+  <div class="tries">
+    <span class="label">Try:</span>
+    <button class="link" data-try="the stinky monster ate a velvet cupcake during the thunderstorm">Monster</button>
+    <button class="link" data-try="a royal wedding in the haunted castle">Castle</button>
+    <button class="link" data-try="the robot whispered goodnight to the tiny kitten">Robot</button>
+    <button class="link" data-try="it was the best of times it was the worst of times">Dickens</button>
+    <button class="link" data-try="rustic cowboy coffee and futuristic neon sushi">Menu</button>
+  </div>
+
+  <div class="stage" id="stage" aria-live="polite"></div>
+  <div class="alts" id="alts"></div>
+
+  <section class="map" aria-labelledby="map-h">
+    <div class="mapbar">
+      <span class="label" id="map-h">All 619 fonts</span>
+      <label><span class="label">Across</span><select id="ax"></select></label>
+      <label><span class="label">Up</span><select id="ay"></select></label>
+    </div>
+    <div class="mapwrap" id="map"></div>
+  </section>
+
+  <section class="proof" aria-labelledby="proof-h">
+    <div>
+      <h2 id="proof-h">Does the model see what designers see?</h2>
+      <p>Google Fonts' designers rated fonts 0–100 on feelings like Calm, Playful and Loud. We asked the model the same question two ways.</p>
+      <p><b style="color:var(--ink)">Looking only</b>: how close a font sits to the words "a playful font", with no training.</p>
+      <p><b style="color:var(--ink)">After training</b>: a small model trained on the designers' ratings, always tested on fonts it never saw (5-fold cross-validation).</p>
+      <p>Agreement is rank correlation: 0 is chance, 1 is perfect.</p>
+      <div class="big" id="headline"></div>
+      <p id="headline-note"></p>
+    </div>
+    <div>
+      <div class="key"><span><i style="background:var(--dot)"></i>Looking only</span><span><i style="background:var(--ink)"></i>After training</span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+
+  <p class="credit">Prompted by Linda Xue's question: what if you embed fonts on stylistic and semantic axes, then project words onto them? Model: CLIP ViT-L/14 (OpenAI). Fonts: 619 families from Google Fonts, shown from Google Fonts. Ratings: Google Fonts expressive tags. Words: 38,000 everyday English words.</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+let DATA = null, MATCH = null, selected = null;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Load a set of families from Google Fonts, only the glyphs a piece of text needs.
+const loaded = new Set();
+function loadFonts(families, text) {
+  const key = families.join('|') + '::' + text;
+  if (loaded.has(key)) return;
+  loaded.add(key);
+  for (let i = 0; i < families.length; i += 20) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?' + families.slice(i, i + 20).map(f => 'family=' + encodeURIComponent(f).replace(/%20/g, '+')).join('&') + '&text=' + encodeURIComponent(text) + '&display=block';
+    document.head.append(link);
+  }
+}
+const fam = i => DATA.fonts[i].family;
+const css = f => `'${f}', var(--display)`;
+
+function lookup(word) {
+  const w = word.toLowerCase().replace(/[’']/g, '');
+  if (MATCH[w]) return MATCH[w];
+  for (const [end, add] of [['ies', 'y'], ['ied', 'y'], ['ier', 'y'], ['iest', 'y'], ['ing', ''], ['ing', 'e'], ['ed', ''], ['ed', 'e'], ['es', ''], ['s', ''], ['ly', '']]) {
+    if (w.endsWith(end) && w.length - end.length >= 3) { const b = w.slice(0, -end.length) + add; if (MATCH[b]) return MATCH[b]; }
+  }
+  return null;
+}
+const STOP = new Set('a an the and or but if of to in on at by for with from into as is are was were be been it its this that i me my we our you your he him his she her they them their not no so do did have has had will would could should can may might all any some very just than then there what when where which who how'.split(' '));
+
+// ---------- 1. the sentence ----------
+function setLine() {
+  const stage = $('stage'); stage.replaceChildren(); $('alts').replaceChildren();
+  const words = ($('line').value.match(/[\p{L}’']+/gu) || []).slice(0, 18);
+  words.forEach((w, n) => {
+    const box = el('button', 'word');
+    const g = el('span', 'glyphs'); g.textContent = w;
+    const cap = el('span', 'fam');
+    box.append(g, cap);
+    stage.append(box);
+    const picks = STOP.has(w.toLowerCase()) ? null : lookup(w);
+    if (!picks) { box.classList.add('plain'); box.disabled = true; return; }
+    box.dataset.word = w;
+    const fams = picks.map(fam);
+    // the audition: a few random fonts, then the runners-up, landing on the best match
+    const rnd = Array.from({ length: 7 }, () => fam(Math.floor(Math.random() * DATA.fonts.length)));
+    const reel = [...rnd, ...fams.slice(1, 6).reverse(), fams[0]];
+    loadFonts([...new Set(reel)], w);
+    box.addEventListener('click', () => pick(w, picks, box));
+    if (reduce) { g.style.fontFamily = css(fams[0]); cap.textContent = fams[0]; return; }
+    let k = 0;
+    const start = 350 + n * 260;
+    const tick = () => {
+      g.style.fontFamily = css(reel[k]);
+      cap.textContent = k === reel.length - 1 ? reel[k] : '';
+      if (++k < reel.length) setTimeout(tick, 55 + k * k * 2.2);
+    };
+    setTimeout(tick, start);
+  });
+  const first = [...stage.querySelectorAll('.word[data-word]')].sort((a, b) => b.dataset.word.length - a.dataset.word.length)[0];
+  if (first) setTimeout(() => pick(first.dataset.word, lookup(first.dataset.word), first, true), reduce ? 0 : 2600);
+}
+function pick(word, picks, box, quiet) {
+  selected = { word, picks };
+  document.querySelectorAll('.word').forEach(b => b.classList.toggle('on', b === box));
+  const alts = $('alts'); alts.replaceChildren();
+  const g = box.querySelector('.glyphs'), cap = box.querySelector('.fam');
+  picks.forEach((i, r) => {
+    const a = el('button', 'alt');
+    a.setAttribute('aria-pressed', g.style.fontFamily.includes(fam(i)));
+    const t = el('span', 'g'); t.textContent = word; t.style.fontFamily = css(fam(i));
+    const nm = el('span', 'n'); nm.innerHTML = ''; const l = el('span'); l.textContent = fam(i); const rk = el('span'); rk.textContent = '#' + (r + 1); nm.append(l, rk);
+    a.append(t, nm);
+    a.addEventListener('click', () => { g.style.fontFamily = css(fam(i)); cap.textContent = fam(i); alts.querySelectorAll('.alt').forEach(x => x.setAttribute('aria-pressed', x === a)); });
+    alts.append(a);
+  });
+  highlight(word, picks);
+  if (!quiet) alts.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('go').addEventListener('click', setLine);
+$('line').addEventListener('keydown', e => { if (e.key === 'Enter') setLine(); });
+document.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click', () => { $('line').value = b.dataset.try; setLine(); }));
+
+// ---------- 2. the map ----------
+let pts = [];
+function buildMap() {
+  const map = $('map');
+  const good = DATA.tags.filter(t => DATA.report[t] && DATA.report[t].probe !== undefined).sort((a, b) => DATA.report[b].probe - DATA.report[a].probe);
+  for (const s of [$('ax'), $('ay')]) for (const t of good) { const o = el('option'); o.value = t; o.textContent = t; s.append(o); }
+  $('ax').value = good.includes('Loud') ? 'Loud' : good[0];
+  $('ay').value = good.includes('Playful') ? 'Playful' : good[1];
+  loadFonts(DATA.fonts.map(f => f.family), 'Aa');
+  pts = DATA.fonts.map((f, i) => {
+    const p = el('span', 'pt'); p.textContent = 'Aa'; p.style.fontFamily = css(f.family); p.dataset.i = i;
+    map.append(p); return p;
+  });
+  for (const [cls, txt] of [['ax-l', ''], ['ax-r', ''], ['ay-t', ''], ['ay-b', '']]) { const a = el('span', 'axis ' + cls); map.append(a); }
+  const mw = el('span', 'mapword'); mw.id = 'mapword'; map.append(mw);
+  const tip = el('span', 'tip'); tip.hidden = true; tip.id = 'tip'; map.append(tip);
+  map.addEventListener('mousemove', e => {
+    const p = e.target.closest('.pt');
+    if (!p) { tip.hidden = true; return; }
+    const i = +p.dataset.i, f = DATA.fonts[i], r = map.getBoundingClientRect();
+    tip.textContent = `${f.family} · ${$('ax').value} ${Math.round(DATA.scores[i][DATA.tags.indexOf($('ax').value)])} · ${$('ay').value} ${Math.round(DATA.scores[i][DATA.tags.indexOf($('ay').value)])}`;
+    tip.hidden = false;
+    tip.style.left = Math.min(r.width - tip.offsetWidth - 8, e.clientX - r.left + 14) + 'px';
+    tip.style.top = (e.clientY - r.top + 14) + 'px';
+  });
+  $('ax').addEventListener('change', place); $('ay').addEventListener('change', place);
+  place();
+}
+function place() {
+  const xi = DATA.tags.indexOf($('ax').value), yi = DATA.tags.indexOf($('ay').value);
+  const xs = DATA.scores.map(s => s[xi]), ys = DATA.scores.map(s => s[yi]);
+  // rank-normalise so fonts spread evenly across the map
+  const rank = a => { const o = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]); const r = new Array(a.length); o.forEach(([, i], k) => r[i] = k / (a.length - 1)); return r; };
+  const rx = rank(xs), ry = rank(ys);
+  pts.forEach((p, i) => { p.style.left = `${4 + rx[i] * 92}%`; p.style.top = `${96 - ry[i] * 88}%`; });
+  const q = s => $('map').querySelector(s);
+  q('.ax-l').textContent = `← less ${$('ax').value}`; Object.assign(q('.ax-l').style, { left: '12px', top: '50%' });
+  q('.ax-r').textContent = `more ${$('ax').value} →`; Object.assign(q('.ax-r').style, { right: '12px', top: '50%' });
+  q('.ay-t').textContent = `↑ more ${$('ay').value}`; Object.assign(q('.ay-t').style, { left: '50%', top: '10px' });
+  q('.ay-b').textContent = `↓ less ${$('ay').value}`; Object.assign(q('.ay-b').style, { left: '50%', bottom: '10px' });
+}
+function highlight(word, picks) {
+  pts.forEach(p => { p.classList.remove('hit'); p.removeAttribute('data-rank'); });
+  picks.slice(0, 5).forEach((i, r) => { pts[i].classList.add('hit'); pts[i].dataset.rank = r + 1; pts[i].textContent = word.length <= 10 ? word : 'Aa'; });
+  pts.forEach((p, i) => { if (!picks.slice(0, 5).includes(i)) p.textContent = 'Aa'; });
+  loadFonts(picks.slice(0, 5).map(fam), word);
+  const mw = $('mapword'); mw.textContent = `“${word}”`; mw.style.fontFamily = css(fam(picks[0]));
+}
+
+// ---------- 3. evidence ----------
+function buildProof() {
+  const rows = DATA.tags.filter(t => DATA.report[t] && DATA.report[t].probe !== undefined)
+    .map(t => [t, DATA.report[t]]).sort((a, b) => b[1].probe - a[1].probe);
+  const bars = $('bars');
+  for (const [t, r] of rows) {
+    const row = el('div', 'bar');
+    const n = el('span'); n.textContent = t;
+    const tr = el('span', 'track'); tr.setAttribute('role', 'img'); tr.setAttribute('aria-label', `${t}: looking only ${r.zero_shot}, after training ${r.probe}`);
+    const z = el('span', 'zs'); z.style.width = `${Math.max(0, r.zero_shot) * 100}%`;
+    const p = el('span', 'pr'); p.style.width = `${Math.max(0, r.probe) * 100}%`;
+    tr.append(z, p);
+    const v = el('span', 'v'); v.textContent = r.probe.toFixed(2);
+    row.append(n, tr, v); bars.append(row);
+  }
+  const mean = k => rows.reduce((s, [, r]) => s + r[k], 0) / rows.length;
+  $('headline').textContent = mean('probe').toFixed(2);
+  $('headline-note').textContent = `Average agreement with designers across ${rows.length} feelings after training, on fonts the model never saw. Looking only: ${mean('zero_shot').toFixed(2)}.`;
+}
+
+Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json())]).then(([d, m]) => {
+  DATA = d; MATCH = m;
+  buildMap(); buildProof(); setLine();
+}).catch(() => { $('stage').textContent = 'The font data did not load. Reload the page to try again.'; });
+</script>
