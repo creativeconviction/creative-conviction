@@ -57,9 +57,19 @@ select { font: inherit; color: var(--ink); background: var(--paper); border: 1px
 .pt { position: absolute; transform: translate(-50%, -50%); font-size: 22px; line-height: 1; color: var(--dot); transition: left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1), color .3s, font-size .3s; white-space: nowrap; cursor: default; }
 .pt.hit { color: var(--hot); font-size: 40px; z-index: 2; }
 .pt.hit::after { content: attr(data-rank); position: absolute; top: -0.4em; right: -0.7em; font: 700 11px var(--type); color: var(--mute); }
-.axis { position: absolute; font: 400 11px var(--type); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); pointer-events: none; }
+.axis { position: absolute; z-index: 3; font: 700 13px var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 2px; padding: 4px 9px; pointer-events: none; white-space: nowrap; }
+.axis.x-lo { left: 12px; top: 50%; transform: translateY(-50%); }
+.axis.x-hi { right: 12px; top: 50%; transform: translateY(-50%); }
+.axis.y-hi { left: 50%; top: 12px; transform: translateX(-50%); }
+.axis.y-lo { left: 50%; bottom: 12px; transform: translateX(-50%); }
+.cross { position: absolute; background: var(--faint); pointer-events: none; }
+.cross.h { left: 0; right: 0; top: 50%; height: 1px; }
+.cross.v { top: 0; bottom: 0; left: 50%; width: 1px; }
+.quad { position: absolute; z-index: 3; font: 800 clamp(15px, 1.5vw, 20px)/1.1 var(--display); letter-spacing: 0; color: var(--ink); background: var(--paper); padding: 4px 8px; pointer-events: none; }
+.quad.tl { left: 12px; top: 12px; } .quad.tr { right: 12px; top: 12px; text-align: right; }
+.quad.bl { left: 12px; bottom: 12px; } .quad.br { right: 12px; bottom: 12px; text-align: right; }
 .tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--ink); padding: 6px 9px; font-size: 12px; z-index: 5; white-space: nowrap; }
-.mapword { position: absolute; left: 16px; bottom: 12px; font-size: 30px; }
+.mapword { font-size: 28px; line-height: 1; margin-left: auto; }
 
 /* 3. evidence */
 section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px 48px; }
@@ -229,8 +239,10 @@ function buildMap() {
     const p = el('span', 'pt'); p.textContent = 'Aa'; p.style.fontFamily = css(f.family); p.dataset.i = i;
     map.append(p); return p;
   });
-  for (const [cls, txt] of [['ax-l', ''], ['ax-r', ''], ['ay-t', ''], ['ay-b', '']]) { const a = el('span', 'axis ' + cls); map.append(a); }
-  const mw = el('span', 'mapword'); mw.id = 'mapword'; map.append(mw);
+  map.prepend(el('span', 'cross h'), el('span', 'cross v'));
+  for (const cls of ['x-lo', 'x-hi', 'y-hi', 'y-lo']) map.append(el('span', 'axis ' + cls));
+  for (const cls of ['tl', 'tr', 'bl', 'br']) map.append(el('span', 'quad ' + cls));
+  const mw = el('span', 'mapword'); mw.id = 'mapword'; document.querySelector('.mapbar').append(mw);
   const tip = el('span', 'tip'); tip.hidden = true; tip.id = 'tip'; map.append(tip);
   map.addEventListener('mousemove', e => {
     const p = e.target.closest('.pt');
@@ -252,10 +264,16 @@ function place() {
   const rx = rank(xs), ry = rank(ys);
   pts.forEach((p, i) => { p.style.left = `${4 + rx[i] * 92}%`; p.style.top = `${96 - ry[i] * 88}%`; });
   const q = s => $('map').querySelector(s);
-  q('.ax-l').textContent = `← less ${$('ax').value}`; Object.assign(q('.ax-l').style, { left: '12px', top: '50%' });
-  q('.ax-r').textContent = `more ${$('ax').value} →`; Object.assign(q('.ax-r').style, { right: '12px', top: '50%' });
-  q('.ay-t').textContent = `↑ more ${$('ay').value}`; Object.assign(q('.ay-t').style, { left: '50%', top: '10px' });
-  q('.ay-b').textContent = `↓ less ${$('ay').value}`; Object.assign(q('.ay-b').style, { left: '50%', bottom: '10px' });
+  const X = $('ax').value, Y = $('ay').value;
+  q('.x-lo').textContent = `← less ${X}`;
+  q('.x-hi').textContent = `more ${X} →`;
+  q('.y-hi').textContent = `↑ more ${Y}`;
+  q('.y-lo').textContent = `↓ less ${Y}`;
+  q('.quad.tl').textContent = `Less ${X}\nMore ${Y}`;
+  q('.quad.tr').textContent = `More ${X}\nMore ${Y}`;
+  q('.quad.bl').textContent = `Less ${X}\nLess ${Y}`;
+  q('.quad.br').textContent = `More ${X}\nLess ${Y}`;
+  for (const c of ['tl', 'tr', 'bl', 'br']) q('.quad.' + c).style.whiteSpace = 'pre';
 }
 function highlight(word, picks) {
   pts.forEach(p => { p.classList.remove('hit'); p.removeAttribute('data-rank'); });
