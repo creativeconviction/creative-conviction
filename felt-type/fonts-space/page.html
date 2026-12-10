@@ -552,14 +552,30 @@ body.dragging { user-select: none; cursor: col-resize; }
 
   <h3>Research</h3>
 
-  <h4>How I built it</h4>
+  <p>Felt Type has three parts. Each one answers a different question about a word.</p>
+
+  <h4>1. Font map: which typeface looks like this word?</h4>
   <ul class="refs-list">
-    <li>For the font map, an image model called CLIP looked at all 619 Google Fonts and read 38,000 English words, and each word was matched to the font closest to it.</li>
-    <li>I checked that map against Google Fonts’ own human ratings of 20 feelings.</li>
-    <li>For the word model, I fine-tuned a small open language model (Qwen2.5, 1.5 billion parameters) on Quadrillion to score eight things a word evokes, using published human rating studies.</li>
-    <li>I then tested whether reading the whole sentence helps, using people’s ratings of words inside sentences.</li>
-    <li>On the page, a reasoning model (Claude) reads each sentence live and decides what every word means, how it should move, and whether it is ironic.</li>
-    <li>The motions come from Felt Type’s own library of 33 movements, such as tremble, sink and glow.</li>
+    <li>Every Google Font (619 of them) was drawn as a picture of two made-up words, “Handgloves” and “Rafgenduks”. Made-up words mean the picture shows only the letter shapes, with no meaning to read.</li>
+    <li>CLIP, an AI that learned from 400 million pictures with captions, puts each font picture and each word (“a stinky font”) on one shared map, so pictures and words can be compared.</li>
+    <li>A word’s font is the font sitting closest to it on that map. I kept the 8 closest for every word: number 1 is used, the rest are runners-up.</li>
+    <li>To check it, I compared the map with Google Fonts’ own ratings from people (part 5 of the page).</li>
+    <li>Builds on: CLIP (Radford et al., OpenAI, 2021); the hubness correction from Conneau et al. (2018); and earlier work linking fonts to words, such as O’Donovan et al. (2014) on crowdsourced font attributes and Shirani et al. (2020) on choosing fonts from text.</li>
+  </ul>
+
+  <h4>2. Motion: how should this word move?</h4>
+  <ul class="refs-list">
+    <li>Felt Type has 33 hand-made animations, each tied to a feeling, such as tremble for cold, sink for heavy and glow for warm.</li>
+    <li>Part 1 of the page uses a word list I put together while building Felt Type. Each word was written in under the feeling it fits, and more words were added by finding their nearest feeling with two word-meaning models (CLIP and ConceptNet Numberbatch).</li>
+    <li>In parts 2 and 3, Claude reads the whole sentence and picks the motion live, so any word works.</li>
+  </ul>
+
+  <h4>3. Word model: what does this word make you feel and sense?</h4>
+  <ul class="refs-list">
+    <li>I fine-tuned a small open language model (Qwen2.5, 1.5 billion parameters) on Quadrillion to give every word eight scores: feeling, energy, control and the five senses.</li>
+    <li>It learned from published studies where people rated words (listed below).</li>
+    <li>I tested whether reading the whole sentence helps it agree with people (the chart below).</li>
+    <li>I also trained a small irony model on Quadrillion. It is still weak, so the page uses Claude to spot irony.</li>
   </ul>
 
   <h4 class="refs-q">If I move the same word into a different sentence, does the model agree with people about which use feels more sensory?</h4>
