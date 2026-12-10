@@ -1,0 +1,390 @@
+<title>Felt Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one sheet, three prototypes behind plain tabs. Each has a line to write in and a stage. */
+:root {
+  --paper: #ffffff;
+  --ink: #0b0b0c;
+  --mute: #75747a;
+  --faint: #e2e1e6;
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --type: 'American Typewriter', 'Courier Prime', 'Courier New', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0d0d0e; --ink: #f0efeb; --mute: #918f96; --faint: #2b2a2e; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #0d0d0e; --ink: #f0efeb; --mute: #918f96; --faint: #2b2a2e; color-scheme: dark; }
+body { background: var(--paper); color: var(--ink); font: 13px/1.55 var(--type); letter-spacing: 0.04em; margin: 0; }
+.page { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 100px; overflow-x: clip; }
+h1 { font: 800 clamp(26px, 3vw, 36px)/1 var(--display); letter-spacing: -0.01em; margin: 0; }
+.lede { color: var(--mute); max-width: 64ch; margin: 10px 0 0; font-size: 14px; letter-spacing: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: inherit; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 40px; border-bottom: 0.5px solid var(--mute); }
+.tab { text-transform: uppercase; color: var(--mute); padding: 10px 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.panel { padding-top: 26px; }
+.what { max-width: 70ch; letter-spacing: 0; font-size: 14px; margin: 0 0 18px; }
+.what b { font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0; }
+textarea { width: 100%; box-sizing: border-box; font: 400 17px/1.5 var(--display); letter-spacing: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 2px; padding: 10px 12px; resize: vertical; }
+.btn { border: 1px solid var(--ink); border-radius: 2px; padding: 7px 14px; text-transform: uppercase; }
+.btn.solid { background: var(--ink); color: var(--paper); }
+.link { text-transform: uppercase; color: var(--mute); }
+.link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.label { text-transform: uppercase; color: var(--mute); }
+.note { color: var(--mute); letter-spacing: 0; font-size: 13px; max-width: 70ch; }
+
+/* physics */
+.stage { position: relative; border: 1px solid var(--faint); border-radius: 2px; height: min(62vh, 520px); min-height: 360px; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 20px; margin-top: 14px; color: var(--mute); letter-spacing: 0; font-size: 13px; }
+.legend b { color: var(--ink); font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; }
+.picked { min-height: 1.6em; margin-top: 8px; }
+
+/* story shape */
+.arc { width: 100%; height: 240px; display: block; margin-top: 8px; overflow: visible; }
+.arc path.curve { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.arc path.area { fill: var(--faint); }
+.arc line { stroke: var(--mute); stroke-width: 1; }
+.arc text { fill: var(--mute); font: 11px var(--type); letter-spacing: 0.06em; }
+.shape-name { font: 700 clamp(22px, 2.6vw, 32px)/1.1 var(--display); margin: 18px 0 4px; }
+.story { font-family: var(--display); font-size: clamp(18px, 2vw, 24px); line-height: 2.3; margin-top: 18px; max-width: 46em; }
+.story .w { display: inline-block; transition: transform .4s; }
+.shapes { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--mute); margin-top: 6px; }
+.shapes span.on { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+/* make it sadder */
+.slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 22px 0 8px; max-width: 640px; }
+.slider input { width: 100%; accent-color: var(--ink); }
+.shifted { font-family: var(--display); font-size: clamp(28px, 4vw, 52px); line-height: 1.5; margin-top: 18px; min-height: 2em; }
+.shifted .w { display: inline-block; transition: font-weight .3s, opacity .3s; }
+.shifted .sw { text-decoration: underline dotted var(--mute); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.swaps { color: var(--mute); margin-top: 10px; letter-spacing: 0; font-size: 14px; }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Felt Lab</h1>
+    <p class="lede">Three prototypes for Felt Type. Each one takes what words mean and makes it drive something: physics, the shape of a story, or the words themselves.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-physics" aria-controls="p-physics" aria-selected="true">1 · Semantic physics</button>
+    <button class="tab" role="tab" id="t-shape" aria-controls="p-shape" aria-selected="false">2 · Story shape</button>
+    <button class="tab" role="tab" id="t-shift" aria-controls="p-shift" aria-selected="false">3 · Make it sadder</button>
+  </div>
+
+  <section class="panel" id="p-physics" role="tabpanel" aria-labelledby="t-physics">
+    <p class="what">Words fall into the box as physical objects. <b>Heavy</b> words are dense, <b>pleasant</b> words float and unpleasant ones sink, <b>excited</b> words can't sit still, <b>soft</b> words don't bounce, <b>slow</b> words drag through the air. Click a word to see why it moved.</p>
+    <label class="label" for="phys-text">Words to drop</label>
+    <textarea id="phys-text" rows="2">It was the best of times, it was the worst of times, it was the season of light, it was the season of darkness, it was the spring of hope, it was the winter of despair</textarea>
+    <div class="row">
+      <button class="btn solid" id="phys-drop">Drop</button>
+      <button class="link" id="phys-shake">Shake the box</button>
+      <span class="link">Try:</span>
+      <button class="link" data-phys="anchor feather grief joy razor pillow furious sleepy thunder whisper glacier giggle">A word zoo</button>
+      <button class="link" data-phys="my sister is stinky and annoying but her laugh is warm and her whisper is soft as velvet">Your sentence</button>
+    </div>
+    <div class="stage" id="stage"><canvas id="phys"></canvas></div>
+    <p class="picked note" id="phys-picked"></p>
+    <div class="legend">
+      <div><b>Weight</b><br>heavy → denser, lands harder</div>
+      <div><b>Pleasant / unpleasant</b><br>pleasant → buoyant, unpleasant → sinks</div>
+      <div><b>Excited / calm</b><br>excited → jitters, calm → settles</div>
+      <div><b>Soft / sharp</b><br>soft → no bounce, sharp → bouncy</div>
+      <div><b>Fast / slow</b><br>slow → more air drag</div>
+      <div><b>Size</b><br>big → larger word</div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-shape" role="tabpanel" aria-labelledby="t-shape" hidden>
+    <p class="what">Every word's pleasantness is read in order and smoothed into a curve: the emotional arc of the passage. The text then rides its own arc, and the arc is matched to the six basic story shapes found by Reagan and colleagues in 1,700 novels (2016).</p>
+    <label class="label" for="shape-text">A passage</label>
+    <textarea id="shape-text" rows="4"></textarea>
+    <div class="row">
+      <span class="link">Try:</span>
+      <button class="link" data-shape="hole">A small story</button>
+      <button class="link" data-shape="cities">A Tale of Two Cities</button>
+      <button class="link" data-shape="alice">Alice</button>
+      <button class="link" data-shape="ulysses">Ulysses</button>
+    </div>
+    <p class="shape-name" id="shape-name"></p>
+    <div class="shapes" id="shapes"></div>
+    <svg class="arc" id="arc" viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="Emotional arc of the passage"></svg>
+    <div class="story" id="story"></div>
+  </section>
+
+  <section class="panel" id="p-shift" role="tabpanel" aria-labelledby="t-shift" hidden>
+    <p class="what">Meaning arithmetic. Each word is a point in space; there is a direction in that space from unpleasant to pleasant. Sliding moves every word along it and takes the nearest real word, kept only if it stays close in meaning and really moves the right way. <span class="label">Swapped words are underlined.</span></p>
+    <label class="label" for="shift-text">A sentence</label>
+    <textarea id="shift-text" rows="2">I walked my dog through the garden to the old house, and a friend waved from the quiet morning street</textarea>
+    <div class="slider">
+      <span class="label">Sadder</span>
+      <input type="range" id="shift" min="-3" max="3" step="1" value="0" aria-label="Sadder or happier">
+      <span class="label">Happier</span>
+    </div>
+    <div class="shifted" id="shifted"></div>
+    <p class="swaps" id="swaps"></p>
+  </section>
+
+  <p class="note" style="margin-top:48px">Scores and word vectors: ConceptNet Numberbatch 19.08 (CC BY-SA 4.0), projected onto seven feeling axes. Physics: matter.js. Names, nationalities and identity words are left out of the data on purpose.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+const AX = ['valence', 'arousal', 'weight', 'softness', 'speed', 'size', 'temperature'];
+const TABLE = new Map();
+let SHIFT = null;
+const ink = () => getComputedStyle(document.body).color;
+const mute = () => getComputedStyle(document.documentElement).getPropertyValue('--mute').trim();
+
+function score(word) {
+  const w = word.toLowerCase().replace(/[’']/g, '');
+  if (TABLE.has(w)) return TABLE.get(w);
+  for (const [end, add] of [['ies', 'y'], ['ied', 'y'], ['ier', 'y'], ['iest', 'y'], ['ily', 'y'], ['ing', ''], ['ing', 'e'], ['ed', ''], ['ed', 'e'], ['es', ''], ['s', ''], ['ly', ''], ['er', ''], ['est', '']]) {
+    if (w.endsWith(end) && w.length - end.length >= 3) { const b = w.slice(0, -end.length) + add; if (TABLE.has(b)) return TABLE.get(b); }
+  }
+  return null;
+}
+const words = text => (text.match(/[\p{L}’']+/gu) || []);
+const STOP = new Set('a an the and or but if of to in on at by for with from into as is are was were be been being am it its this that these those there their they them then than what when where which while who how i me my we us our you your he him his she her not no so do does did have has had could would should will shall can may might must about all any some such only very just also one up down out off'.split(' '));
+
+// ---------- tabs ----------
+const TABS = ['physics', 'shape', 'shift'];
+function show(name) {
+  for (const t of TABS) {
+    $('t-' + t).setAttribute('aria-selected', t === name);
+    $('p-' + t).hidden = t !== name;
+  }
+  if (name === 'physics') physics.resize();
+  if (name === 'shape') drawShape();
+  if (name === 'shift') drawShift();
+}
+TABS.forEach(t => $('t-' + t).addEventListener('click', () => show(t)));
+
+// ---------- 1. semantic physics ----------
+const physics = (() => {
+  const M = window.Matter;
+  const canvas = $('phys'), ctx = canvas.getContext('2d');
+  let engine, bodies = [], walls = [], W = 0, H = 0, queue = [], timer = null, picked = null;
+  if (!M) { $('phys-picked').textContent = 'The physics library did not load. Reload the page to try again.'; return { resize() {}, drop() {} }; }
+  engine = M.Engine.create();
+  engine.gravity.y = 1;
+
+  function resize() {
+    const r = $('stage').getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    walls.forEach(w => M.Composite.remove(engine.world, w));
+    const t = 60;
+    walls = [
+      M.Bodies.rectangle(W / 2, H + t / 2, W + 2 * t, t, { isStatic: true }),
+      M.Bodies.rectangle(W / 2, -t / 2, W + 2 * t, t, { isStatic: true }),
+      M.Bodies.rectangle(-t / 2, H / 2, t, H * 2, { isStatic: true }),
+      M.Bodies.rectangle(W + t / 2, H / 2, t, H * 2, { isStatic: true }),
+    ];
+    M.Composite.add(engine.world, walls);
+  }
+  function add(word) {
+    const s = score(word) || [0, 0, 0, 0, 0, 0, 0];
+    const [V, A, Wt, So, Sp, Z] = s;
+    const px = Math.max(15, Math.min(48, 26 + 18 * Z));
+    const weight = Math.round(Math.max(200, Math.min(900, 450 + 380 * Wt)));
+    ctx.font = `${weight} ${px}px Archivo, Arial, sans-serif`;
+    const w = ctx.measureText(word).width + 10, h = px * 0.95;
+    const b = M.Bodies.rectangle(W * (0.15 + Math.random() * 0.7), -h, w, h, {
+      density: 0.001 * Math.max(0.25, 1 + 1.6 * Wt),
+      restitution: Math.max(0.02, Math.min(0.85, 0.35 - 0.4 * So)),
+      friction: 0.4 + 0.3 * Math.max(0, So),
+      frictionAir: Math.max(0.005, 0.02 - 0.03 * Sp),
+      chamfer: { radius: So > 0.3 ? h * 0.3 : 2 },
+    });
+    b.plugin = { word, s, font: `${weight} ${px}px Archivo, Arial, sans-serif`, known: !!score(word) };
+    M.Body.setPosition(b, { x: b.position.x, y: h });
+    bodies.push(b);
+    M.Composite.add(engine.world, b);
+  }
+  function drop(text) {
+    bodies.forEach(b => M.Composite.remove(engine.world, b));
+    bodies = []; picked = null; $('phys-picked').textContent = '';
+    clearInterval(timer);
+    queue = words(text).filter(w => !STOP.has(w.toLowerCase())).slice(0, 50);
+    timer = setInterval(() => { if (!queue.length) return clearInterval(timer); add(queue.shift()); }, 110);
+  }
+  M.Events.on(engine, 'beforeUpdate', () => {
+    const g = engine.gravity.scale;
+    for (const b of bodies) {
+      const [V, A] = b.plugin.s;
+      // buoyancy: pleasant words push up (more than gravity when very pleasant); unpleasant add weight
+      M.Body.applyForce(b, b.position, { x: 0, y: -b.mass * g * 2.8 * V });
+      // excitement: small random kicks; calm words lose energy faster
+      if (A > 0.15) M.Body.applyForce(b, b.position, { x: (Math.random() - 0.5) * b.mass * g * 6 * A, y: (Math.random() - 0.5) * b.mass * g * 6 * A });
+      if (A < -0.15) { M.Body.setVelocity(b, { x: b.velocity.x * (1 + 0.04 * A), y: b.velocity.y }); M.Body.setAngularVelocity(b, b.angularVelocity * (1 + 0.1 * A)); }
+    }
+  });
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const c = ink();
+    for (const b of bodies) {
+      ctx.save();
+      ctx.translate(b.position.x, b.position.y);
+      ctx.rotate(b.angle);
+      ctx.font = b.plugin.font;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = b.plugin.known ? c : mute();
+      ctx.fillText(b.plugin.word, 0, 1);
+      if (b === picked) { const v = b.vertices; ctx.restore(); ctx.save(); ctx.strokeStyle = mute(); ctx.setLineDash([3, 3]); ctx.beginPath(); v.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(32, now - last); last = now;
+    if (!$('p-physics').hidden) { M.Engine.update(engine, dt); draw(); }
+    requestAnimationFrame(loop);
+  })(last);
+  canvas.addEventListener('click', e => {
+    const r = canvas.getBoundingClientRect();
+    const hit = M.Query.point(bodies, { x: e.clientX - r.left, y: e.clientY - r.top })[0];
+    picked = hit || null;
+    if (!hit) { $('phys-picked').textContent = ''; return; }
+    const s = hit.plugin.s;
+    $('phys-picked').textContent = hit.plugin.known
+      ? `“${hit.plugin.word}”: ` + AX.map((a, k) => `${a} ${s[k] >= 0 ? '+' : '−'}${Math.abs(Math.round(s[k] * 100))}`).join(' · ')
+      : `“${hit.plugin.word}” isn't in the data, so it behaves like a plain object.`;
+  });
+  $('phys-shake').addEventListener('click', () => bodies.forEach(b => M.Body.applyForce(b, b.position, { x: (Math.random() - 0.5) * b.mass * 0.06, y: -b.mass * 0.05 })));
+  window.addEventListener('resize', resize);
+  return { resize, drop };
+})();
+$('phys-drop').addEventListener('click', () => physics.drop($('phys-text').value));
+document.querySelectorAll('[data-phys]').forEach(b => b.addEventListener('click', () => { $('phys-text').value = b.dataset.phys; physics.drop(b.dataset.phys); }));
+
+// ---------- 2. story shape ----------
+const STORIES = {
+  hole: 'Written for this demo. It was a bright and happy morning and Mara laughed in the sunny garden with her friends. Then the letter came. Her brother was sick and alone in a cold, grey hospital far away. She cried through the long dark night, afraid and lost, and the rain did not stop. But in the morning the doctor smiled. He was getting better. They hugged, and the sun came out, and they walked home together, warm and grateful and full of joy.',
+  cities: 'It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness, it was the epoch of belief, it was the epoch of incredulity, it was the season of Light, it was the season of Darkness, it was the spring of hope, it was the winter of despair, we had everything before us, we had nothing before us, we were all going direct to Heaven, we were all going direct the other way.',
+  alice: 'Down, down, down. Would the fall never come to an end? “I wonder how many miles I’ve fallen by this time?” she said aloud. “I must be getting somewhere near the centre of the earth.” Down, down, down. There was nothing else to do, so Alice soon began talking again. Suddenly she came upon a little three-legged table, all made of solid glass; there was nothing on it except a tiny golden key, and Alice’s first thought was that it might belong to one of the doors of the hall.',
+  ulysses: 'and the sea the sea crimson sometimes like fire and the glorious sunsets and the figtrees in the Alameda gardens yes and all the queer little streets and the pink and blue and yellow houses and the rosegardens and the jessamine and geraniums and cactuses and I thought well as well him as another and then I asked him with my eyes to ask again yes and then he asked me would I yes to say yes my mountain flower and his heart was going like mad and yes I said yes I will Yes.',
+};
+// Six arcs from Reagan et al., "The emotional arcs of stories are dominated by six basic shapes" (2016).
+const ARCS = [
+  ['Rags to riches', x => x],
+  ['Riches to rags', x => -x],
+  ['Man in a hole', x => Math.cos(2 * Math.PI * x)],
+  ['Icarus', x => -Math.cos(2 * Math.PI * x)],
+  ['Cinderella', x => -Math.cos(3 * Math.PI * x)],
+  ['Oedipus', x => Math.cos(3 * Math.PI * x)],
+];
+function corr(a, b) {
+  const n = a.length, ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) { num += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; }
+  return da && db ? num / Math.sqrt(da * db) : 0;
+}
+function drawShape() {
+  const text = $('shape-text').value;
+  const ws = words(text);
+  const vals = ws.map(w => { const s = score(w); return s ? s[0] : null; });
+  const known = vals.map((v, i) => [i, v]).filter(p => p[1] !== null);
+  const n = ws.length;
+  const story = $('story'); story.replaceChildren();
+  const svg = $('arc'); svg.replaceChildren();
+  if (known.length < 4) { $('shape-name').textContent = 'Write a few more sentences to see a shape.'; $('shapes').replaceChildren(); return; }
+  // Gaussian smoothing over word position: each point is a weighted average of nearby words' pleasantness.
+  const sigma = Math.max(3, n / 9);
+  const curve = ws.map((_, i) => {
+    let s = 0, wsum = 0;
+    for (const [j, v] of known) { const k = Math.exp(-((i - j) ** 2) / (2 * sigma * sigma)); s += k * v; wsum += k; }
+    return s / wsum;
+  });
+  const lo = Math.min(...curve), hi = Math.max(...curve), span = Math.max(0.05, hi - lo);
+  const norm = curve.map(v => (v - lo) / span * 2 - 1);
+  const sample = Array.from({ length: 60 }, (_, k) => norm[Math.round(k / 59 * (n - 1))]);
+  const fits = ARCS.map(([name, f]) => [name, corr(sample, sample.map((_, k) => f(k / 59)))]).sort((a, b) => b[1] - a[1]);
+  $('shape-name').textContent = `${fits[0][0]} · fit ${fits[0][1].toFixed(2)}`;
+  $('shapes').replaceChildren(...ARCS.map(([name]) => { const s = el('span'); s.textContent = name; if (name === fits[0][0]) s.className = 'on'; return s; }));
+  const x = i => (n > 1 ? i / (n - 1) : 0.5) * 1000, y = v => 120 - v * 95;
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const pts = norm.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  svg.append(mk('path', { class: 'area', d: `M0,${y(-1)} L${pts.join(' L')} L1000,${y(-1)} Z` }));
+  svg.append(mk('line', { x1: 0, x2: 1000, y1: y(0), y2: y(0) }));
+  svg.append(mk('path', { class: 'curve', d: `M${pts.join(' L')}` }));
+  const t1 = mk('text', { x: 4, y: 18 }); t1.textContent = 'MORE PLEASANT'; svg.append(t1);
+  const t2 = mk('text', { x: 4, y: 234 }); t2.textContent = 'LESS PLEASANT'; svg.append(t2);
+  // The passage rides its own arc; excited words are heavier, words outside the data are fainter.
+  ws.forEach((w, i) => {
+    const s = score(w);
+    const span = el('span', 'w');
+    span.textContent = w;
+    span.style.transform = `translateY(${(-norm[i] * 0.55).toFixed(2)}em)`;
+    span.style.fontWeight = s ? Math.round(Math.max(250, Math.min(850, 450 + 380 * s[1]))) : 300;
+    if (!s) span.style.opacity = 0.45;
+    story.append(span, ' ');
+  });
+}
+$('shape-text').value = STORIES.hole;
+$('shape-text').addEventListener('input', drawShape);
+document.querySelectorAll('[data-shape]').forEach(b => b.addEventListener('click', () => { $('shape-text').value = STORIES[b.dataset.shape]; drawShape(); }));
+
+// ---------- 3. make it sadder ----------
+function drawShift() {
+  const out = $('shifted'); out.replaceChildren();
+  if (!SHIFT) { out.textContent = 'Loading…'; return; }
+  const step = +$('shift').value;
+  const k = SHIFT.steps.indexOf(step);
+  const swaps = [];
+  for (const part of $('shift-text').value.split(/(\s+)/)) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) { out.append(' '); continue; }
+    const m = part.match(/^([^\p{L}]*)([\p{L}’']*)([\s\S]*)$/u);
+    let w = m[2], swapped = false;
+    const row = SHIFT.words[w.toLowerCase()];
+    // the biggest steps can overshoot; fall back to the largest step in that direction that found a word
+    let nw = null;
+    if (k >= 0 && row) for (let j = step; j !== 0; j -= Math.sign(j)) { const c = row[SHIFT.steps.indexOf(j)]; if (c !== w.toLowerCase()) { nw = c; break; } }
+    if (nw) {
+      swaps.push(`${w} → ${nw}`);
+      w = /^\p{Lu}/u.test(w) ? nw[0].toUpperCase() + nw.slice(1) : nw;
+      swapped = true;
+    }
+    const s = score(w);
+    const span = el('span', 'w' + (swapped ? ' sw' : ''));
+    span.textContent = w;
+    if (s) {
+      span.style.fontWeight = Math.round(Math.max(200, Math.min(900, 420 + 360 * s[2] - 120 * s[0])));
+      span.style.fontStretch = `${Math.round(100 + 20 * s[5])}%`;
+      if (s[0] < -0.2) span.style.opacity = 0.75;
+    }
+    if (m[1]) out.append(m[1]);
+    out.append(span);
+    if (m[3]) out.append(m[3]);
+  }
+  $('swaps').textContent = step === 0 ? 'Slide to move the sentence.' : swaps.length ? swaps.join(' · ') : 'No word in this sentence moves at this step.';
+}
+$('shift').addEventListener('input', drawShift);
+$('shift-text').addEventListener('input', drawShift);
+
+// ---------- data ----------
+Promise.all([
+  fetch('axes.txt').then(r => r.text()).then(t => {
+    for (const line of t.split('\n')) { if (!line || line[0] === '#') continue; const [w, ...v] = line.split(' '); TABLE.set(w, v.map(n => +n / 99)); }
+  }),
+  fetch('shift.json').then(r => r.json()).then(j => { SHIFT = j; }),
+]).then(() => {
+  const start = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'physics';
+  show(start);
+  physics.resize();
+  physics.drop($('phys-text').value);
+}).catch(() => { $('phys-picked').textContent = 'The word data did not load. Reload the page to try again.'; });
+</script>
