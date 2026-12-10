@@ -56,7 +56,10 @@ section.map { margin-top: 80px; }
 .mapbar label { display: flex; gap: 10px; align-items: center; }
 select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 2px; padding: 6px 8px; text-transform: uppercase; letter-spacing: 0.04em; }
 .mapwrap { position: relative; border: 1px solid var(--faint); border-radius: 2px; height: min(74vh, 720px); min-height: 420px; overflow: hidden; }
-.pt { position: absolute; transform: translate(-50%, -50%); font-size: 22px; line-height: 1; color: var(--dot); transition: left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1), color .3s, font-size .3s; white-space: nowrap; cursor: default; }
+.pt { position: absolute; transform: translate(-50%, -50%); font-size: 22px; line-height: 1; color: var(--dot); transition: left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1), color .3s, font-size .3s; white-space: nowrap; cursor: pointer; }
+.pt.chosen { color: var(--hot); font-size: 46px; z-index: 3; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.mapwrap { cursor: crosshair; }
+.pin { position: absolute; width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 4; }
 .pt.hit { color: var(--hot); font-size: 40px; z-index: 2; }
 .pt.hit::after { content: attr(data-rank); position: absolute; top: -0.4em; right: -0.7em; font: 700 11px var(--type); color: var(--mute); }
 .axis { position: absolute; z-index: 4; font: 700 13px var(--type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 2px; padding: 5px 10px; white-space: nowrap; cursor: pointer; appearance: none; -webkit-appearance: none; }
@@ -73,6 +76,16 @@ select { font: inherit; color: var(--ink); background: var(--paper); border: 1px
 .quad.bl { left: 12px; bottom: 12px; } .quad.br { right: 12px; bottom: 12px; text-align: right; }
 .tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--ink); padding: 6px 9px; font-size: 12px; z-index: 5; white-space: nowrap; }
 .mapword { font-size: 28px; line-height: 1; margin-left: auto; }
+
+.chosen { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px 40px; border: 1px solid var(--ink); border-radius: 2px; padding: 20px 22px; }
+@media (max-width: 860px) { .chosen { grid-template-columns: 1fr; } }
+.chosen p { margin: 0; }
+.ch-sample { font-size: clamp(44px, 5vw, 72px); line-height: 1.15; margin: 6px 0 4px !important; overflow-wrap: anywhere; }
+.ch-name { font: 700 20px/1.2 var(--display); }
+.ch-scores { color: var(--mute); margin-top: 6px !important; letter-spacing: 0; font-size: 13px; }
+.ch-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.ch-code { margin: 14px 0 8px; padding: 12px 14px; background: var(--faint); border-radius: 2px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+a.link { text-decoration: none; }
 
 /* 3. evidence */
 section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px 48px; }
@@ -230,6 +243,19 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
       <span class="label">Click any axis label to change it</span>
     </div>
     <div class="mapwrap" id="map"></div>
+    <div class="chosen" id="chosen" hidden>
+      <div class="ch-left">
+        <p class="label">Your font</p>
+        <p class="ch-sample" id="ch-sample">Aa Bb Cc</p>
+        <p class="ch-name" id="ch-name"></p>
+        <p class="ch-scores" id="ch-scores"></p>
+      </div>
+      <div class="ch-right">
+        <div class="ch-row"><button class="btn solid" id="copy-name">Copy font name</button><button class="btn" id="copy-css">Copy code for a website</button><a class="link" id="ch-open" target="_blank" rel="noopener">Open on Google Fonts ↗</a></div>
+        <pre class="ch-code" id="ch-code"></pre>
+        <p class="label" id="ch-status" role="status"></p>
+      </div>
+    </div>
   </section>
 
   <section class="proof" aria-labelledby="proof-h">
@@ -1354,11 +1380,28 @@ function buildMap() {
   for (const cls of ['tl', 'tr', 'bl', 'br']) map.append(el('span', 'quad ' + cls));
   const mw = el('span', 'mapword'); mw.id = 'mapword'; document.querySelector('.mapbar').append(mw);
   const tip = el('span', 'tip'); tip.hidden = true; tip.id = 'tip'; map.append(tip);
+  map.addEventListener('click', e => {
+    if (e.target.closest('select')) return;
+    $('tip').hidden = true;
+    const p = e.target.closest('.pt');
+    let i;
+    if (p) i = +p.dataset.i;
+    else {
+      // an empty spot: the font nearest to where you clicked
+      const r = map.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+      let best = Infinity;
+      SPOT.forEach(([px, py], k) => { const d = (px - x) ** 2 + (py - y) ** 2; if (d < best) { best = d; i = k; } });
+      let pin = map.querySelector('.pin'); if (!pin) { pin = el('span', 'pin'); map.append(pin); }
+      pin.style.left = x + '%'; pin.style.top = y + '%';
+    }
+    choose(i);
+  });
   map.addEventListener('mousemove', e => {
     const p = e.target.closest('.pt');
     if (!p) { tip.hidden = true; return; }
     const i = +p.dataset.i, f = DATA.fonts[i], r = map.getBoundingClientRect();
-    const v = t => Math.round(DATA.scores[i][DATA.tags.indexOf(t)]);
+    const v = t => Math.max(0, Math.min(100, Math.round(DATA.scores[i][DATA.tags.indexOf(t)])));
     tip.textContent = `${f.family} · ` + [...new Set(Object.values(END))].map(t => `${t} ${v(t)}`).join(' · ');
     tip.hidden = false;
     tip.style.left = Math.min(r.width - tip.offsetWidth - 8, e.clientX - r.left + 14) + 'px';
@@ -1373,7 +1416,9 @@ function place() {
   // rank-normalise so fonts spread evenly across the map
   const rank = a => { const o = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]); const r = new Array(a.length); o.forEach(([, i], k) => r[i] = k / (a.length - 1)); return r; };
   const rx = rank(axis(END.xlo, END.xhi)), ry = rank(axis(END.ylo, END.yhi));
-  pts.forEach((p, i) => { p.style.left = `${4 + rx[i] * 92}%`; p.style.top = `${96 - ry[i] * 88}%`; });
+  SPOT = pts.map((p, i) => [4 + rx[i] * 92, 96 - ry[i] * 88]);
+  pts.forEach((p, i) => { p.style.left = `${SPOT[i][0]}%`; p.style.top = `${SPOT[i][1]}%`; });
+  if (CHOSEN != null) choose(CHOSEN, true);
   const q = sel => $('map').querySelector(sel);
   const name = (lo, hi, end) => lo === hi ? (end === 'hi' ? `More ${hi}` : `Less ${hi}`) : (end === 'hi' ? hi : lo);
   const L = name(END.xlo, END.xhi, 'lo'), R = name(END.xlo, END.xhi, 'hi'), T = name(END.ylo, END.yhi, 'hi'), B = name(END.ylo, END.yhi, 'lo');
@@ -1383,6 +1428,38 @@ function place() {
   q('.quad.br').textContent = `${R}\n+ ${B}`;
   for (const c of ['tl', 'tr', 'bl', 'br']) q('.quad.' + c).style.whiteSpace = 'pre';
 }
+// ---------- take a font with you ----------
+let SPOT = [], CHOSEN = null;
+const GENERIC = { 'Serif': 'serif', 'Sans Serif': 'sans-serif', 'Monospace': 'monospace', 'Handwriting': 'cursive', 'Display': 'sans-serif' };
+function choose(i, quiet) {
+  CHOSEN = i;
+  const f = DATA.fonts[i];
+  pts.forEach((p, k) => p.classList.toggle('chosen', k === i));
+  loadFonts([f.family], 'Aa Bb Cc ' + f.family);
+  $('chosen').hidden = false;
+  $('ch-sample').style.fontFamily = css(f.family);
+  $('ch-name').textContent = f.family;
+  const v = t => Math.max(0, Math.min(100, Math.round(DATA.scores[i][DATA.tags.indexOf(t)])));
+  $('ch-scores').textContent = [...new Set(Object.values(END))].map(t => `${t} ${v(t)}`).join(' · ') + ' (predicted, 0–100)';
+  const url = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.family).replace(/%20/g, '+') + '&display=swap';
+  $('ch-code').textContent = `<link href="${url}" rel="stylesheet">
+
+font-family: '${f.family}', ${GENERIC[f.category] || 'sans-serif'};`;
+  $('ch-open').href = 'https://fonts.google.com/specimen/' + encodeURIComponent(f.family).replace(/%20/g, '+');
+  $('ch-status').textContent = '';
+  if (!quiet) $('chosen').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); $('ch-status').textContent = `Copied ${what}.`; }
+  catch (e) {
+    // the clipboard isn't available here: select the text so it can be copied by hand
+    const r = document.createRange(); r.selectNodeContents($('ch-code')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    $('ch-status').textContent = 'Copying is blocked here. The code is selected: press Ctrl+C or Cmd+C.';
+  }
+}
+$('copy-name').addEventListener('click', () => copy(DATA.fonts[CHOSEN].family, 'the font name'));
+$('copy-css').addEventListener('click', () => copy($('ch-code').textContent, 'the code'));
+
 function highlight(word, picks) {
   pts.forEach(p => { p.classList.remove('hit'); p.removeAttribute('data-rank'); });
   picks.slice(0, 5).forEach((i, r) => { pts[i].classList.add('hit'); pts[i].dataset.rank = r + 1; pts[i].textContent = word.length <= 10 ? word : 'Aa'; });
