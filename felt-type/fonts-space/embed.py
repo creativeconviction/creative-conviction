@@ -8,7 +8,8 @@
    Each side is centred on its own mean first, which narrows the known gap between image and text embeddings.
    Fonts that sit close to every word are penalised (CSLS), so no single font wins everything.
 3. Every word ranks every font by cosine similarity: the typeface that looks most like the word.
-4. Evaluation against Google Fonts' expressive tags (designer ratings 0-100 such as Calm, Playful, Loud):
+4. Evaluation against Google Fonts' expressive tags (human-assessed ratings 0-100 such as Calm, Playful, Loud;
+   source: google/fonts tags/all/families.csv, described there as "human assessed"):
    zero-shot (similarity to "a <tag> font") and a trained ridge-regression probe (5-fold cross-validated).
    The probe also gives every font a predicted score on every tag, used as the map's axes.
 """
@@ -94,7 +95,7 @@ for k, tag in enumerate(TAGS):
     entry = {'n': int(len(lab))}
     if len(lab) >= 40 and y.std() > 0:
         entry['zero_shot'] = round(spearman(zs[lab], y), 3)
-        # ridge probe, 5-fold cross-validated, trained on image embeddings -> designer rating
+        # ridge probe, 5-fold cross-validated, trained on image embeddings -> human rating
         rng = np.random.default_rng(0); folds = rng.permutation(len(lab)) % 5
         pred = np.zeros(len(lab))
         for fo in range(5):

@@ -114,10 +114,10 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 
   <section class="proof" aria-labelledby="proof-h">
     <div>
-      <h2 id="proof-h">Does the model see what designers see?</h2>
-      <p>Google Fonts' designers rated fonts 0–100 on feelings like Calm, Playful and Loud. We asked the model the same question two ways.</p>
+      <h2 id="proof-h">Does the model see what people see?</h2>
+      <p>Google Fonts publishes human-assessed ratings of its fonts, 0–100, on feelings like Calm, Playful and Loud. We asked the model the same question two ways.</p>
       <p><b style="color:var(--ink)">Looking only</b>: how close a font sits to the words "a playful font", with no training.</p>
-      <p><b style="color:var(--ink)">After training</b>: a small model trained on the designers' ratings, always tested on fonts it never saw (5-fold cross-validation).</p>
+      <p><b style="color:var(--ink)">After training</b>: a small model trained on those human ratings, always tested on fonts it never saw (5-fold cross-validation).</p>
       <p>Agreement is rank correlation: 0 is chance, 1 is perfect.</p>
       <div class="big" id="headline"></div>
       <p id="headline-note"></p>
@@ -282,7 +282,7 @@ function buildProof() {
   }
   const mean = k => rows.reduce((s, [, r]) => s + r[k], 0) / rows.length;
   $('headline').textContent = mean('probe').toFixed(2);
-  $('headline-note').textContent = `Average agreement with designers across ${rows.length} feelings after training, on fonts the model never saw. Looking only: ${mean('zero_shot').toFixed(2)}.`;
+  $('headline-note').textContent = `Average agreement with the human ratings across ${rows.length} feelings after training, on fonts the model never saw. Looking only: ${mean('zero_shot').toFixed(2)}.`;
 }
 
 Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json())]).then(([d, m]) => {
