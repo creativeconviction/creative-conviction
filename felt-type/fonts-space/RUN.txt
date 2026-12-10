@@ -7,7 +7,8 @@ FONT SPACE LIVE - run it on your laptop
    QUADRILLION_KEY="qd_live_..." python3 server.py
 
    For Claude (meaning + motion for ANY word, and irony), run once:  pip3 install anthropic
-   then start with both keys:
+   Then EITHER sign in once with  ant auth login  and start as above,
+   OR start with both keys:
    ANTHROPIC_API_KEY="sk-ant-..." QUADRILLION_KEY="qd_live_..." python3 server.py
    It should say  meaning: ready.
    Without Claude, your word model picks the meaning itself for cold, sharp and heavy.

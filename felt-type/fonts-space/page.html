@@ -102,6 +102,15 @@ section.context { margin-top: 70px; }
 .irony b { color: var(--ink); }
 .live .word.cue .glyphs { text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 0.12em; }
 .live .plain.cue { text-decoration: underline wavy; text-decoration-thickness: 1.5px; }
+/* irony: the mask slips. The word shows what it SAYS, then glitches into what it MEANS, and back. */
+.mask .stack { display: inline-grid; }
+.mask .stack > .glyphs { grid-area: 1 / 1; }
+.mask .said { animation: said 4.2s steps(1, end) infinite; }
+.mask .meant { animation: meant 4.2s steps(1, end) infinite; }
+.mask .fam i { font-style: normal; color: var(--ink); }
+@keyframes said { 0%, 44% { opacity: 1; transform: none; clip-path: none; } 45% { opacity: 1; transform: translateX(-0.05em) skewX(-10deg); clip-path: inset(0 0 55% 0); } 46% { opacity: 1; transform: translateX(0.06em); clip-path: inset(45% 0 0 0); } 47%, 93% { opacity: 0; } 94% { opacity: 1; transform: translateX(0.05em) skewX(8deg); clip-path: inset(40% 0 0 0); } 95% { opacity: 1; transform: translateX(-0.04em); clip-path: inset(0 0 50% 0); } 96%, 100% { opacity: 1; transform: none; clip-path: none; } }
+@keyframes meant { 0%, 44% { opacity: 0; } 45% { opacity: 1; transform: translateX(0.06em); clip-path: inset(45% 0 0 0); } 46% { opacity: 1; transform: translateX(-0.05em) skewX(10deg); clip-path: inset(0 0 55% 0); } 47%, 93% { opacity: 1; transform: none; clip-path: none; } 94% { opacity: 1; transform: translateX(-0.05em); clip-path: inset(0 0 45% 0); } 95%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mask .said { display: none; } .mask .said, .mask .meant { animation: none; opacity: 1; } }
 .clash-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 14px; }
 .clash-form .live-in { flex: 0 1 220px; }
 .live-in:focus { outline: none; border-bottom-color: var(--ink); }
@@ -1553,6 +1562,23 @@ function fxOf(motion) {
   const i = list.findIndex(x => x[0] === v);
   return `${f}.${Math.max(0, i)}`;
 }
+// An ironic word wears two faces in the same spot: what it says (its own font and surface motion)
+// and what it means (the font and motion of the real meaning). CSS swaps them with a glitch.
+function maskWord(w) {
+  const said = ctxWord(w.word, { meaning: w.word.toLowerCase(), fx: fxOf(w.literal_motion) || undefined });
+  const meant = ctxWord(w.word, { meaning: w.meaning, fx: fxOf(w.motion) || undefined });
+  const box = el('span', 'word mask');
+  const stack = el('span', 'stack');
+  const a = said.querySelector('.glyphs'), b = meant.querySelector('.glyphs');
+  a.classList.add('said'); b.classList.add('meant');
+  stack.append(a, b);
+  const cap = el('span', 'fam');
+  const i1 = el('i'), i2 = el('i');
+  i1.textContent = `“${w.word.toLowerCase()}”`; i2.textContent = `“${w.meaning}”`;
+  cap.append('says ', i1, ' · means ', i2);
+  box.append(stack, cap);
+  return box;
+}
 function liveRow(res, twin) {
   const row = el('div', 'ctx-row');
   const shown = res.words.filter(w => w.meaning && !STOP.has(w.word.toLowerCase()));
@@ -1560,7 +1586,7 @@ function liveRow(res, twin) {
   tag.textContent = shown.map(w => w.meaning === w.word.toLowerCase() ? w.word : `${w.word} → ${w.meaning}${w.ironic ? ' (ironic)' : w.gloss ? ` (${w.gloss})` : ''}`).join('  ·  ') || ' ';
   row.append(tag);
   const ir = res.irony, ci = res.claude_irony;
-  const cues = new Set([...((ir && ir.cues) || []), ...res.words.filter(w => w.ironic).map(w => w.word)].map(c => c.toLowerCase()));
+  const cues = new Set(((ir && ir.cues) || []).map(c => c.toLowerCase()));
   if (ci) {
     const line = el('span', 'irony');
     const b = el('b'); b.textContent = `reasoning model (Claude): ${ci.ironic ? 'ironic' : 'not ironic'}`;
@@ -1576,6 +1602,12 @@ function liveRow(res, twin) {
   for (const w of res.words) {
     const other = twin && twin.words.find(t => t.word.toLowerCase() === w.word.toLowerCase());
     const fx = fxOf(w.motion);
+    if (w.ironic && w.meaning) {
+      const box = maskWord(w);
+      box.append(numsOf(w.scores, other && other.scores));
+      row.append(box);
+      continue;
+    }
     if (w.meaning && !STOP.has(w.word.toLowerCase()) && (lookup(w.meaning) || (fx && fx !== 'none') || feelOf(w.meaning))) {
       const box = ctxWord(w.word, { meaning: w.meaning, fx });
       const cap = box.querySelector('.fam');

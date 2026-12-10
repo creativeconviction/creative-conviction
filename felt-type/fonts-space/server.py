@@ -105,7 +105,8 @@ For every word that carries meaning (skip articles, pronouns, prepositions, auxi
 - meaning: ONE common, concrete or vivid English word, lower case, for this word's sense here. Prefer a different word from the original when the sense is figurative or ambiguous (cold to a person -> "aloof"; cold coffee -> "chilly"; a heavy heart -> "sorrowful"; a sharp mind -> "brilliant"). If the word is used ironically or sarcastically, give what the speaker really means ("Wonderful, the printer jammed" -> wonderful means "awful").
 - gloss: 1 to 3 plain lower-case words naming the sense.
 - motion: the animation that best fits the meaning here, as "feeling/variant" from the list below, or "none" if nothing fits. Each feeling names what the letters do: fall, rise, sink, grow, shrink, squeeze, open, long (stretch out), heavy, fade, empty, light (glow), dark, break, tremble, harsh, pulse, flow, rain, flicker, echo, back (reversed), twist, against (pushed by wind), split, alone (drift apart), pull (attract), soft, bounce, gross, irk (irritating buzz), speed, spin.
-- ironic: true only if this word is used to mean its opposite.
+- ironic: true only if this word is used to mean its opposite (sarcasm, verbal irony).
+- literal_motion: for ironic words only, the motion of what the word SAYS on the surface (wonderful -> "bounce/giggle"); "none" for every other word.
 Copy each word exactly as written, in order.
 Then judge the whole sentence: ironic (true/false) and why, in one short plain sentence.
 Motions:
@@ -117,8 +118,9 @@ SCHEMA = {
         "words": {"type": "array", "items": {
             "type": "object",
             "properties": {"word": {"type": "string"}, "meaning": {"type": "string"}, "gloss": {"type": "string"},
-                           "motion": {"type": "string", "enum": MOTION_IDS}, "ironic": {"type": "boolean"}},
-            "required": ["word", "meaning", "gloss", "motion", "ironic"], "additionalProperties": False}},
+                           "motion": {"type": "string", "enum": MOTION_IDS}, "ironic": {"type": "boolean"},
+                           "literal_motion": {"type": "string", "enum": MOTION_IDS}},
+            "required": ["word", "meaning", "gloss", "motion", "ironic", "literal_motion"], "additionalProperties": False}},
         "irony": {"type": "object", "properties": {"ironic": {"type": "boolean"}, "why": {"type": "string"}},
                   "required": ["ironic", "why"], "additionalProperties": False},
     },
@@ -135,9 +137,11 @@ def meanings(text):
             w = m.group().lower()
             if w == "cold" and (" to " in lower or "she" in lower or "he " in lower):
                 out.append({"word": m.group(), "meaning": "aloof", "gloss": "unfriendly", "motion": "alone/distant", "ironic": False})
+            elif w in ("wonderful", "great", "perfect", "lovely") and len(lower.split()) > 2:
+                out.append({"word": m.group(), "meaning": "awful", "gloss": "ironic", "motion": "sink/slump", "ironic": True, "literal_motion": "bounce/giggle"})
             elif w in MOCK_MEANINGS:
                 out.append({"word": m.group(), "meaning": MOCK_MEANINGS[w], "gloss": "literal", "motion": "tremble/shiver", "ironic": False})
-        return {"words": out, "irony": {"ironic": False, "why": "mock"}}
+        return {"words": out, "irony": {"ironic": any(o.get("ironic") for o in out), "why": "mock answer for rehearsal"}}
     if CLAUDE is None:
         return {}
     kwargs = dict(
@@ -225,6 +229,8 @@ def read(text):
                 item["motion"] = mm["motion"]  # "none" too: Claude chose no motion
             if mm.get("ironic"):
                 item["ironic"] = True
+                if mm.get("literal_motion") in MOTION_IDS:
+                    item["literal_motion"] = mm["literal_motion"]
         elif k in SENSES and item.get("scores") and not MOCK:
             try:
                 ps = pick_sense(k, item["scores"])
