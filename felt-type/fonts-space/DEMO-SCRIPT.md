@@ -21,9 +21,9 @@
 "Type any sentence and every word picks its own font and its own movement."
 
 **How the font is picked:**
-"I took all 619 Google Fonts and drew each one as a picture. Every picture shows the same two made-up words, Handgloves and Rafgenduks. I used made-up words on purpose, because if I had written a real word like monster, the AI would react to the meaning of monster instead of the shape of the letters.
+"First, a small program typed out all 619 Google Fonts as pictures, one per font. CLIP can only look at pictures, so a font has to become an image before it can be compared. Every picture shows the same two made-up words, Handgloves and Rafgenduks. I used made-up words on purpose, because if I had written a real word like monster, the AI would react to the meaning of monster instead of the shape of the letters.
 
-Then I used CLIP, an AI from OpenAI that learned from 400 million pictures with their captions. It can put pictures and words on the same map, so a drippy, messy font ends up near the words 'a stinky font'. Each word simply gets the font sitting closest to it. That's why stinky is in something rough and velvet is in something soft."
+Then CLIP looked at those pictures. CLIP is an AI from OpenAI that learned from 400 million pictures with their captions. It can put pictures and words on the same map, so a drippy, messy font ends up near the words 'a stinky font'. Each word simply gets the font sitting closest to it. That's why stinky is in something rough and velvet is in something soft."
 
 **Click a word** to show the grid of fonts under it.
 "These are the eight fonts closest to the word. The first one is used, and the rest are runners-up."
