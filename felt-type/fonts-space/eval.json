@@ -1,0 +1,102 @@
+{
+ "Active": {
+  "n": 227,
+  "zero_shot": 0.221,
+  "probe": 0.357
+ },
+ "Artistic": {
+  "n": 153,
+  "zero_shot": 0.394,
+  "probe": 0.552
+ },
+ "Awkward": {
+  "n": 413,
+  "zero_shot": -0.068,
+  "probe": 0.744
+ },
+ "Business": {
+  "n": 278,
+  "zero_shot": -0.056,
+  "probe": 0.66
+ },
+ "Calm": {
+  "n": 221,
+  "zero_shot": -0.105,
+  "probe": 0.634
+ },
+ "Childlike": {
+  "n": 187,
+  "zero_shot": 0.536,
+  "probe": 0.683
+ },
+ "Competent": {
+  "n": 215,
+  "zero_shot": -0.015,
+  "probe": 0.387
+ },
+ "Cute": {
+  "n": 229,
+  "zero_shot": 0.296,
+  "probe": 0.57
+ },
+ "Excited": {
+  "n": 265,
+  "zero_shot": -0.007,
+  "probe": 0.385
+ },
+ "Fancy": {
+  "n": 81,
+  "zero_shot": 0.353,
+  "probe": 0.517
+ },
+ "Futuristic": {
+  "n": 119,
+  "zero_shot": 0.505,
+  "probe": 0.666
+ },
+ "Happy": {
+  "n": 329,
+  "zero_shot": 0.203,
+  "probe": 0.515
+ },
+ "Innovative": {
+  "n": 93,
+  "zero_shot": -0.229,
+  "probe": 0.158
+ },
+ "Loud": {
+  "n": 463,
+  "zero_shot": -0.054,
+  "probe": 0.514
+ },
+ "Playful": {
+  "n": 392,
+  "zero_shot": 0.375,
+  "probe": 0.715
+ },
+ "Rugged": {
+  "n": 571,
+  "zero_shot": 0.392,
+  "probe": 0.746
+ },
+ "Sincere": {
+  "n": 343,
+  "zero_shot": 0.066,
+  "probe": 0.524
+ },
+ "Sophisticated": {
+  "n": 54,
+  "zero_shot": 0.105,
+  "probe": 0.542
+ },
+ "Stiff": {
+  "n": 238,
+  "zero_shot": -0.371,
+  "probe": 0.679
+ },
+ "Vintage": {
+  "n": 602,
+  "zero_shot": 0.642,
+  "probe": 0.737
+ }
+}
