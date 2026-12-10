@@ -12,8 +12,8 @@
   --faint: #e4e3e8;
   --dot: #b9b8bf;
   --hot: #0b0b0c;
-  --c-zs: #f47230;
-  --c-pr: #257de0;
+  --c-zs: #6b3fa0;
+  --c-pr: #1f7a45;
   --halo: rgba(11, 11, 12, 0.28);
   --soft: cubic-bezier(.2, .8, .2, 1);
   --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
@@ -24,7 +24,7 @@
 }
 :root[data-theme="dark"] { --paper: #0c0c0d; --ink: #f2f1ed; --mute: #8f8d94; --faint: #26252a; --dot: #4a4950; --hot: #f2f1ed; --halo: rgba(242, 241, 237, 0.25); color-scheme: dark; }
 body { background: var(--paper); color: var(--ink); font: 13px/1.55 var(--type); letter-spacing: 0.04em; margin: 0; }
-.page { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 26px 90px; overflow-x: clip; }
+.page { container-type: inline-size; max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 26px 90px; overflow-x: clip; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
 h1 { font: 800 clamp(24px, 2.4vw, 32px)/1 var(--display); margin: 0; letter-spacing: -0.01em; }
 .lede { color: var(--mute); max-width: 70ch; margin: 10px 0 0; font-size: 14px; letter-spacing: 0; }
@@ -101,6 +101,7 @@ section.context { margin-top: 70px; }
 .live-in { flex: 1 1 260px; min-width: 0; font: 400 20px var(--type); color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--mute); padding: 6px 2px; }
 .live .break { flex-basis: 100%; height: 0; }
 #live-pick { max-width: 100%; }
+.live-pair { flex: 1 1 300px; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .cta { font: 700 13px var(--type); text-transform: uppercase; letter-spacing: 0.08em; color: var(--paper); background: var(--ink); border: 0; border-radius: 2px; padding: 12px 22px; cursor: pointer; }
 .cta:hover { opacity: 0.85; }
 .cta:disabled { opacity: 0.5; cursor: progress; }
@@ -180,7 +181,7 @@ select { font: inherit; color: var(--ink); background: var(--paper); border: 1px
 .mapword { font-size: 28px; line-height: 1; margin-left: auto; }
 
 .chosen { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px 40px; border: 1px solid var(--ink); border-radius: 2px; padding: 20px 22px; }
-@media (max-width: 860px) { .chosen { grid-template-columns: 1fr; } }
+@container (max-width: 860px) { .chosen { grid-template-columns: 1fr; } }
 .chosen p { margin: 0; }
 .ch-sample { font-size: clamp(44px, 5vw, 72px); line-height: 1.15; margin: 6px 0 4px !important; overflow-wrap: anywhere; }
 .ch-name { font: 700 20px/1.2 var(--display); }
@@ -191,7 +192,7 @@ a.link { text-decoration: none; }
 
 /* 3. evidence */
 section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px 48px; }
-@media (max-width: 860px) { section.proof { grid-template-columns: 1fr; } .write { flex-direction: column; align-items: stretch; } }
+@container (max-width: 860px) { .write { flex-direction: column; align-items: stretch; } }
 .proof h2 { font: 700 clamp(22px, 2.2vw, 30px)/1.15 var(--display); margin: 0 0 12px; letter-spacing: -0.01em; }
 .proof p { letter-spacing: 0; font-size: 14px; color: var(--mute); max-width: 58ch; margin: 0 0 10px; }
 .big { font: 800 clamp(48px, 6vw, 84px)/1 var(--display); color: var(--ink); letter-spacing: -0.02em; }
@@ -209,6 +210,7 @@ section.proof { margin-top: 80px; display: grid; grid-template-columns: minmax(0
 /* parts */
 .part { margin: 64px 0 18px; max-width: 72ch; }
 header + .part { margin-top: 44px; }
+.part p.part-q { font: 700 18px/1.3 var(--display); color: var(--ink); margin: -2px 0 8px; }
 .part-n { font: 700 12px var(--type); letter-spacing: 0.1em; color: var(--mute); }
 .part h2 { font: 800 clamp(22px, 2.3vw, 30px)/1.15 var(--display); letter-spacing: -0.01em; margin: 6px 0 8px; color: var(--ink); }
 .part p { font: 400 15px/1.55 var(--display); letter-spacing: 0; color: var(--mute); margin: 0; }
@@ -217,8 +219,8 @@ section.context, section.clash, section.map, section.proof { margin-top: 0; }
 /* 5. evidence: dumbbell chart */
 section.proof { display: block; }
 .proof-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 28px 56px; }
-@media (max-width: 860px) { .proof-grid { grid-template-columns: 1fr; } }
-.headline { font: 800 clamp(44px, 5.5vw, 76px)/1 var(--display); letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 0.25em; }
+@container (max-width: 980px) { .proof-grid { grid-template-columns: 1fr; } }
+.headline { font: 800 clamp(40px, 5.5cqw, 76px)/1 var(--display); flex-wrap: wrap; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 0.25em; }
 .h-zs { color: var(--c-zs); } .h-pr { color: var(--c-pr); } .h-arrow { color: var(--dot); font-weight: 300; }
 .proof-note { font: 400 14px/1.55 var(--display); letter-spacing: 0; color: var(--mute); margin: 10px 0 0; max-width: 52ch; }
 .c-zs { color: var(--ink); border-bottom: 3px solid var(--c-zs); } .c-pr { color: var(--ink); border-bottom: 3px solid var(--c-pr); }
@@ -236,13 +238,21 @@ section.proof { display: block; }
 .dumb.go .ddot.pr, .dumb.go .dline { transition: left 1.1s var(--soft), width 1.1s var(--soft); }
 .dumb-axis { position: relative; height: 20px; margin: 6px calc(5ch + 10px) 0 calc(14ch + 10px); font-size: 10px; color: var(--mute); text-transform: uppercase; }
 .dumb-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.dumb-axis span:first-child { transform: none; }
 .dumb-axis span:last-child { transform: translateX(-100%); }
+.axis-title { margin: 4px calc(5ch + 10px) 0 calc(14ch + 10px); text-align: center; font: 400 12px/1.4 var(--display); color: var(--mute); letter-spacing: 0; }
 .dtip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 11px; padding: 6px 9px; border-radius: 2px; letter-spacing: 0.04em; }
 
 /* references, side by side with the demo */
-.refs { position: fixed; top: 0; right: 0; bottom: 0; width: 44vw; overflow-y: auto; background: var(--paper); border-left: 1px solid var(--faint); padding: 22px 28px 60px; box-sizing: border-box; z-index: 15; }
-body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
-@media (max-width: 860px) { .refs { width: 100vw; } body.split .page { margin-right: 0; } }
+.refs { position: fixed; top: 0; right: 0; bottom: 0; width: var(--refs-w, 44vw); overflow-y: auto; overflow-x: hidden; background: var(--paper); border-left: 1px solid var(--faint); padding: 22px 28px 60px; box-sizing: border-box; z-index: 15; }
+body.split .page { margin-left: 0; margin-right: var(--refs-w, 44vw); max-width: none; }
+body.split { overflow-x: hidden; }
+.refs-drag { position: fixed; top: 0; bottom: 0; width: 12px; margin-left: -6px; cursor: col-resize; z-index: 16; touch-action: none; }
+.refs-drag::after { content: ''; position: absolute; left: 5px; top: 50%; width: 2px; height: 44px; margin-top: -22px; border-radius: 2px; background: var(--dot); }
+.refs-drag:hover::after, body.dragging .refs-drag::after { background: var(--ink); }
+body.dragging { user-select: none; cursor: col-resize; }
+.refs > * { min-width: 0; }
+@media (max-width: 860px) { .refs { width: 100vw; } body.split .page { margin-right: 0; } .refs-drag { display: none; } }
 .refs-top { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -22px; background: var(--paper); padding: 8px 0; margin-top: -8px; }
 .refs h3 { font: 800 22px/1.2 var(--display); margin: 34px 0 12px; letter-spacing: -0.01em; }
 .refs h4 { font: 700 15px/1.35 var(--display); margin: 26px 0 8px; letter-spacing: 0; }
@@ -256,12 +266,17 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
 .refs-grid img { aspect-ratio: 4 / 5; object-fit: cover; }
 .refs figcaption { font: 400 12px/1.4 var(--display); color: var(--mute); margin-top: 6px; letter-spacing: 0; }
 .refs-split { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.refs-split img { max-width: 640px; }
+.refs-split img { max-width: none; }
 .refs-list { padding-left: 18px; margin: 0; } .refs-list li { margin-bottom: 6px; }
 .refs-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
 .refs-dl dt { font-weight: 700; } .refs-dl dd { margin: 0; color: var(--mute); }
 .refs-tags { color: var(--mute) !important; }
-.refs-papers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 14px 0 8px; align-items: start; }
+.refs-papers { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 14px 0 8px; }
+.refs img { cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; z-index: 40; background: rgba(11, 11, 12, 0.86); display: flex; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out; }
+.lightbox[hidden] { display: none; }
+.lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; background: var(--paper); border-radius: 2px; }
+.lightbox button { position: absolute; top: 16px; right: 18px; color: var(--paper); text-transform: uppercase; }
 /* felt motion: begin (generated by build_motion.py) */
 .fx, .l {
   transition: transform .6s var(--soft), font-size .6s var(--soft), letter-spacing .6s var(--soft),
@@ -417,7 +432,8 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
   <section class="context" aria-labelledby="ctx-h">
     <div class="part">
       <span class="part-n">02</span>
-      <h2 id="ctx-h">Same word, different meaning</h2>
+      <h2 id="ctx-h">Meanings change in the context of a sentence</h2>
+      <p class="part-q">How do you visualize sarcasm?</p>
       <p>The same word can mean different things. Here a reasoning model reads the whole sentence and decides what each word means in it, and that meaning chooses the font and the motion. The numbers under each word come from a small model I fine-tuned to score what a word evokes. When a word is used ironically, it shows both what it says and what it means.</p>
     </div>
     <form class="live" id="live" hidden>
@@ -445,15 +461,14 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
         </optgroup>
       </select>
       <span class="break"></span>
-      <label class="live-l" for="live-a">Sentence 1</label><input class="live-in" id="live-a" value="the coffee is cold" maxlength="200" autocomplete="off" spellcheck="false" >
-      <label class="live-l" for="live-b">Sentence 2</label><input class="live-in" id="live-b" value="she was cold to me" maxlength="200" autocomplete="off" spellcheck="false" >
+      <span class="live-pair"><label class="live-l" for="live-a">Sentence 1</label><input class="live-in" id="live-a" value="the coffee is cold" maxlength="200" autocomplete="off" spellcheck="false" ></span>
+      <span class="live-pair"><label class="live-l" for="live-b">Sentence 2</label><input class="live-in" id="live-b" value="she was cold to me" maxlength="200" autocomplete="off" spellcheck="false" ></span>
       <button class="cta" id="live-go" type="submit">Read them</button>
       <span class="sense-note" id="live-note" style="margin-left:0"></span>
       <div id="live-out"></div>
     </form>
     <div class="ctx-pick" id="ctx-pick"></div>
     <div id="ctx"></div>
-    <p class="sense-note" style="margin-left:0">The two boxes are live: Claude reads each word’s meaning and picks its motion (or, without Claude, the word model picks the meaning for cold, sharp and heavy); the word model gives the numbers. The buttons are pre-written examples. Either way, the typeface and motion follow the meaning, not the spelling.</p>
   </section>
 
   <section class="clash" aria-labelledby="clash-h">
@@ -502,7 +517,7 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
     <div class="part">
       <span class="part-n">05</span>
       <h2 id="proof-h">Does the model see fonts the way people do?</h2>
-      <p>Google Fonts asked people to rate its fonts on 20 feelings, such as calm, playful and vintage. We checked whether the model puts fonts in the same order people do. A score of 0 means no better than chance, and 1 means exactly the same order.</p>
+      <p>Google Fonts asked people to rate its fonts on 20 feelings, such as calm, playful and vintage. For each feeling, we ranked the fonts by the model’s score and compared that ranking with people’s. The score is a rank correlation: 1 means the model puts the fonts in exactly the same order as people, 0 means its order has nothing to do with theirs, and a negative score means it tends to get the order backwards.</p>
     </div>
     <div class="proof-grid">
       <div>
@@ -515,7 +530,8 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
       <div>
         <div class="key"><span><i class="c-zs-bg"></i>Looking only</span><span><i class="c-pr-bg"></i>After learning from people</span></div>
         <div class="dumb" id="bars" role="list"></div>
-        <div class="dumb-axis" aria-hidden="true"><span style="left:28.57%">0 · chance</span><span style="left:64.29%">0.5</span><span style="left:100%">1 · same as people</span></div>
+        <div class="dumb-axis" aria-hidden="true"><span style="left:0%">−0.4</span><span style="left:28.57%">0</span><span style="left:64.29%">0.5</span><span style="left:100%">1</span></div>
+        <p class="axis-title">Agreement with people’s ratings: 1 means the same order as people, 0 means no relation, below 0 means roughly the opposite order</p>
       </div>
     </div>
   </section>
@@ -523,6 +539,7 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
 
 </div>
 
+<div class="refs-drag" id="refs-drag" role="separator" aria-orientation="vertical" aria-label="Drag to resize references" tabindex="0" hidden></div>
 <aside class="refs" id="refs" aria-label="References" hidden>
   <div class="refs-top"><span class="label">References</span><button class="link" id="refs-close" type="button">Close</button></div>
 
@@ -537,7 +554,6 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
 
   <h4>How I built it</h4>
   <ul class="refs-list">
-    <li>It started from Linda Xue’s question: what if fonts and words lived on the same map?</li>
     <li>For the font map, an image model called CLIP looked at all 619 Google Fonts and read 38,000 English words, and each word was matched to the font closest to it.</li>
     <li>I checked that map against Google Fonts’ own human ratings of 20 feelings.</li>
     <li>For the word model, I fine-tuned a small open language model (Qwen2.5, 1.5 billion parameters) on Quadrillion to score eight things a word evokes, using published human rating studies.</li>
@@ -593,6 +609,7 @@ body.split .page { margin-left: 0; margin-right: 44vw; max-width: none; }
   </div>
   <p class="refs-fine">Related reading: ValNorm, by Toney-Wails and Caliskan, measures how pleasant words are across languages and centuries.</p>
 </aside>
+<div class="lightbox" id="lightbox" hidden><img alt=""><button class="link" type="button">Close</button></div>
 
 <script>
 // felt motion: begin (generated by build_motion.py)
@@ -1795,18 +1812,6 @@ function liveRow(res, twin) {
   row.append(tag);
   const ir = res.irony, ci = res.claude_irony;
   const cues = new Set(((ir && ir.cues) || []).map(c => c.toLowerCase()));
-  if (ci) {
-    const line = el('span', 'irony');
-    const b = el('b'); b.textContent = `reasoning model (Claude): ${ci.ironic ? 'ironic' : 'not ironic'}`;
-    line.append(b, ci.why ? ` · ${ci.why}` : '');
-    row.append(line);
-  }
-  if (ir && typeof ir.probability === 'number') {
-    const line = el('span', 'irony');
-    const b = el('b'); b.textContent = `my small irony model: ${Math.round(ir.probability * 100)}% likely ironic`;
-    line.append(b, ' · experimental, still weak');
-    row.append(line);
-  }
   for (const w of res.words) {
     const other = twin && twin.words.find(t => t.word.toLowerCase() === w.word.toLowerCase());
     const fx = fxOf(w.motion);
@@ -1840,9 +1845,7 @@ async function liveRead(ev) {
     $('live-out').replaceChildren(liveRow(a, b), liveRow(b, a));
     const errs = [...new Set([...Object.values(a.errors || {}), ...Object.values(b.errors || {})])];
     const all = [...a.words, ...b.words];
-    note.textContent = all.some(w => w.by === 'claude') ? 'Meaning and motion: Claude, live. Numbers: my word model, live. Bold = differs between the two sentences.'
-      : all.some(w => w.by === 'scores') ? 'Meaning picked by my word model’s own scores. Bold = differs between the two sentences.'
-      : errs.length ? errs.join(' · ') : 'Numbers: my word model, live.';
+    note.textContent = all.some(w => w.by) ? '' : errs.join(' · ');
   } catch (e) { note.textContent = 'The live server is not answering.'; }
   $('live-go').disabled = false;
 }
@@ -2100,13 +2103,41 @@ function buildProof() {
 // ---------- references: side by side with the demo ----------
 function setRefs(on) {
   document.body.classList.toggle('split', on);
-  $('refs').hidden = !on;
+  $('refs').hidden = !on; $('refs-drag').hidden = !on;
   $('refs-toggle').setAttribute('aria-expanded', on);
   $('refs-toggle').textContent = on ? 'Close references' : 'References';
 }
 $('refs-toggle').addEventListener('click', () => setRefs($('refs').hidden));
 $('refs-close').addEventListener('click', () => setRefs(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('refs').hidden) setRefs(false); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('lightbox').hidden) $('lightbox').hidden = true; else if (!$('refs').hidden) setRefs(false);
+});
+// click any reference image to see it large
+$('refs').addEventListener('click', e => {
+  const img = e.target.closest('img'); if (!img) return;
+  const big = $('lightbox').querySelector('img'); big.src = img.src; big.alt = img.alt;
+  $('lightbox').hidden = false;
+});
+$('lightbox').addEventListener('click', () => { $('lightbox').hidden = true; });
+// drag the divider to choose how much room the references get
+function setRefsWidth(px) {
+  const w = Math.round(Math.max(300, Math.min(window.innerWidth - 360, px)));
+  document.documentElement.style.setProperty('--refs-w', w + 'px');
+  $('refs-drag').style.right = w + 'px';
+  try { localStorage.setItem('felt-refs-w', w); } catch (e) {}
+}
+(() => {
+  const d = $('refs-drag');
+  d.addEventListener('pointerdown', e => { d.setPointerCapture(e.pointerId); document.body.classList.add('dragging'); });
+  d.addEventListener('pointermove', e => { if (document.body.classList.contains('dragging')) setRefsWidth(window.innerWidth - e.clientX); });
+  const stop = () => document.body.classList.remove('dragging');
+  d.addEventListener('pointerup', stop); d.addEventListener('pointercancel', stop);
+  d.addEventListener('keydown', e => { const cur = $('refs').getBoundingClientRect().width; if (e.key === 'ArrowLeft') setRefsWidth(cur + 40); if (e.key === 'ArrowRight') setRefsWidth(cur - 40); });
+  let saved = null; try { saved = +localStorage.getItem('felt-refs-w'); } catch (e) {}
+  if (saved) setRefsWidth(saved); else d.style.right = 'calc(44vw)';
+  window.addEventListener('resize', () => { if (!$('refs').hidden) setRefsWidth($('refs').getBoundingClientRect().width); });
+})();
 
 Promise.all([fetch('fonts.json').then(r => r.json()), fetch('match.json').then(r => r.json()), fetch('senses.json').then(r => r.json()).catch(() => null)]).then(([d, m, sn]) => {
   DATA = d; MATCH = m; SENSES = sn;
