@@ -41,7 +41,7 @@ Then CLIP looked at those pictures. CLIP is an AI from OpenAI that learned from 
 "Sound gives words ripples, and touch gives them a dotted texture. Taste makes drops fall from them. Click Off to go back."
 
 **Double-click stinky.**
-"And this is what my model scored stinky. Touch and smell are high and pleasantness is near zero."
+"And this is what my model scored stinky, all eight scores from 0 to 100." (Read out whichever scores stand out, such as smell or pleasantness.)
 
 ---
 
