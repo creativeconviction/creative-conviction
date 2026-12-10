@@ -102,15 +102,19 @@ section.context { margin-top: 70px; }
 .irony b { color: var(--ink); }
 .live .word.cue .glyphs { text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 0.12em; }
 .live .plain.cue { text-decoration: underline wavy; text-decoration-thickness: 1.5px; }
-/* irony: the mask slips. The word shows what it SAYS, then glitches into what it MEANS, and back. */
+/* irony: the mask cracks. The word wears what it SAYS; the mask splits and falls away to show what it MEANS, then snaps back. */
+.mask .face { display: inline-flex; align-items: baseline; }
+.mask .q { font-family: var(--display); color: var(--mute); font-weight: 300; }
 .mask .stack { display: inline-grid; }
 .mask .stack > .glyphs { grid-area: 1 / 1; }
-.mask .said { animation: said 4.2s steps(1, end) infinite; }
-.mask .meant { animation: meant 4.2s steps(1, end) infinite; }
+.mask .said.top { clip-path: inset(-50% -10% 52% -10%); animation: crack-top 6s cubic-bezier(.5,0,.8,.4) infinite; }
+.mask .said.bot { clip-path: inset(48% -10% -50% -10%); animation: crack-bot 6s cubic-bezier(.5,0,.8,.4) infinite; }
+.mask .meant { animation: meant 6s linear infinite; }
 .mask .fam i { font-style: normal; color: var(--ink); }
-@keyframes said { 0%, 44% { opacity: 1; transform: none; clip-path: none; } 45% { opacity: 1; transform: translateX(-0.05em) skewX(-10deg); clip-path: inset(0 0 55% 0); } 46% { opacity: 1; transform: translateX(0.06em); clip-path: inset(45% 0 0 0); } 47%, 93% { opacity: 0; } 94% { opacity: 1; transform: translateX(0.05em) skewX(8deg); clip-path: inset(40% 0 0 0); } 95% { opacity: 1; transform: translateX(-0.04em); clip-path: inset(0 0 50% 0); } 96%, 100% { opacity: 1; transform: none; clip-path: none; } }
-@keyframes meant { 0%, 44% { opacity: 0; } 45% { opacity: 1; transform: translateX(0.06em); clip-path: inset(45% 0 0 0); } 46% { opacity: 1; transform: translateX(-0.05em) skewX(10deg); clip-path: inset(0 0 55% 0); } 47%, 93% { opacity: 1; transform: none; clip-path: none; } 94% { opacity: 1; transform: translateX(-0.05em); clip-path: inset(0 0 45% 0); } 95%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mask .said { display: none; } .mask .said, .mask .meant { animation: none; opacity: 1; } }
+@keyframes crack-top { 0%, 38% { transform: none; opacity: 1; } 40% { transform: translateX(-0.03em) rotate(-1deg); opacity: 1; } 52% { transform: translate(-0.25em, -0.35em) rotate(-7deg); opacity: 0; } 53%, 93% { transform: none; opacity: 0; } 94%, 100% { transform: none; opacity: 1; } }
+@keyframes crack-bot { 0%, 38% { transform: none; opacity: 1; } 40% { transform: translateX(0.03em) rotate(1deg); opacity: 1; } 52% { transform: translate(0.2em, 0.45em) rotate(5deg); opacity: 0; } 53%, 93% { transform: none; opacity: 0; } 94%, 100% { transform: none; opacity: 1; } }
+@keyframes meant { 0%, 40% { opacity: 0; } 44%, 92% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mask .said { display: none; } .mask .meant { animation: none; opacity: 1; } }
 .clash-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 14px; }
 .clash-form .live-in { flex: 0 1 220px; }
 .live-in:focus { outline: none; border-bottom-color: var(--ink); }
@@ -1570,13 +1574,18 @@ function maskWord(w) {
   const box = el('span', 'word mask');
   const stack = el('span', 'stack');
   const a = said.querySelector('.glyphs'), b = meant.querySelector('.glyphs');
-  a.classList.add('said'); b.classList.add('meant');
-  stack.append(a, b);
+  const a2 = a.cloneNode(true);
+  a.classList.add('said', 'top'); a2.classList.add('said', 'bot'); b.classList.add('meant');
+  a2.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-hidden', 'true');
+  stack.append(b, a, a2);
+  const face = el('span', 'face');
+  const q1 = el('span', 'q'), q2 = el('span', 'q'); q1.textContent = '“'; q2.textContent = '”';
+  face.append(q1, stack, q2);
   const cap = el('span', 'fam');
   const i1 = el('i'), i2 = el('i');
   i1.textContent = `“${w.word.toLowerCase()}”`; i2.textContent = `“${w.meaning}”`;
   cap.append('says ', i1, ' · means ', i2);
-  box.append(stack, cap);
+  box.append(face, cap);
   return box;
 }
 function liveRow(res, twin) {
