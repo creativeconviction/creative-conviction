@@ -1599,18 +1599,18 @@ function land(box, w, font) {
 
 // ---------- senses ----------
 // Scores per word: valence, arousal, dominance, then sight, sound, touch, smell, taste (0-1).
-// Until the fine-tuned Qwen model's scores arrive these are stand-ins (senses.json says which).
+// senses.json: the fine-tuned Qwen word model's scores for the 45,000 most common English words.
 let SENSES = null;
 const SENSE_KEYS = ['visual', 'auditory', 'haptic', 'olfactory', 'gustatory'];
 const SENSE_NAMES = { visual: 'sight', auditory: 'sound', haptic: 'touch', olfactory: 'smell', gustatory: 'taste' };
 const LIT = 0.55;
 const LIVE_SC = {};  // this sentence's scores from the fine-tuned word model, when the live server is running
 function senseScores(w) {
-  const live = LIVE_SC[w.toLowerCase()];
-  if (live) return live;
+  // The word's own score first. Read inside a sentence, one strong word ("stinky") lends its sense
+  // to every word around it, so the live sentence scores are only used for words not in the table.
   const row = SENSES && findIn(SENSES.scores, w);
-  if (!row) return null;
-  const o = {}; SENSES.order.forEach((k, i) => { o[k] = row[i] / 100; }); return o;
+  if (row) { const o = {}; SENSES.order.forEach((k, i) => { o[k] = row[i] / 100; }); return o; }
+  return LIVE_SC[w.toLowerCase()] || null;
 }
 function senses(box, w) {
   const s = senseScores(w);
