@@ -1,20 +1,14 @@
-FONT SPACE LIVE - run it on your laptop
+FELT TYPE - run it on your laptop
 
-1. Open Terminal in this folder.
-2. One time only:   pip3 install anthropic
-3. Start it (paste your Quadrillion key between the quotes; it stays on your laptop):
-
-   QUADRILLION_KEY="qd_live_..." python3 server.py
-
-   For Claude (meaning + motion for ANY word, and irony), run once:  pip3 install anthropic
-   Then EITHER sign in once with  ant auth login  and start as above,
-   OR start with both keys:
-   ANTHROPIC_API_KEY="sk-ant-..." QUADRILLION_KEY="qd_live_..." python3 server.py
-   It should say  meaning: ready.
-   Without Claude, your word model picks the meaning itself for cold, sharp and heavy.
-
-4. Open http://localhost:8000 and scroll to SAME WORD, DIFFERENT MEANING.
-   Type in the two boxes, press READ THEM.
+1. In Terminal:
+     cd ~/Downloads/creative-conviction/felt-type/fonts-space
+     source .venv/bin/activate          (first time: python3 -m venv .venv, then the same line,
+                                          then pip install -r requirements.txt)
+2. Keys: QUADRILLION_KEY in ~/.zshrc, and Claude via  ant auth login  (or ANTHROPIC_API_KEY).
+   Never paste keys into chat, code or GitHub.
+3. Start:   python3 server.py      then open http://localhost:8000
+   It should say  scores : ready  and  meaning: ready.
 
 Rehearse with no internet:   MOCK=1 python3 server.py
 Stop: Ctrl+C. Nothing typed is saved or logged.
+Putting it online: see DEPLOY.md.

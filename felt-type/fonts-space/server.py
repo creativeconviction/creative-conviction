@@ -1,17 +1,26 @@
-"""Font Space live server.
+"""Felt Type server.
 
-Serves the Font Space page and answers POST /api/read for the live "Write it" panel:
+Serves the Felt Type page and answers POST /api/read for the live "Write it" panel:
   - the fine-tuned word model on Quadrillion scores every word (valence, arousal, dominance, 5 senses)
   - Claude reads the sentence and names what each word means *here* ("cold" -> "aloof")
 The page then styles each word as its meaning: the meaning word picks the typeface and the motion.
 
-Keys stay on this machine (environment variables), never in the page:
+Keys stay on the server (environment variables), never in the page:
   QUADRILLION_KEY   - the model's API key from app.quadrillion.ai
   ANTHROPIC_API_KEY - for the meaning step (or sign in with `ant auth login`)
 
 Run:  python3 server.py      then open http://localhost:8000
 Nothing people type is stored or logged.
+
+Public hosting (see DEPLOY.md): set HOST=0.0.0.0. Each visitor gets READS_PER_HOUR full reads
+(default 30), and the whole site gets READS_PER_DAY (default 500), so nobody can run up the bill.
 """
+import base64
+import gzip
+import hashlib
+import threading
+import time
+from collections import deque
 import json
 import os
 import re
@@ -24,6 +33,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PORT = int(os.environ.get("PORT", "8000"))
+HOST = os.environ.get("HOST", "0.0.0.0" if os.environ.get("RENDER") else "127.0.0.1")
+READS_PER_HOUR = int(os.environ.get("READS_PER_HOUR", "30"))     # per visitor, sentences Claude reads
+SCORES_PER_HOUR = int(os.environ.get("SCORES_PER_HOUR", "120"))  # per visitor, word-model scores only
+READS_PER_DAY = int(os.environ.get("READS_PER_DAY", "500"))      # whole site
+USE_IRONY_MODEL = os.environ.get("IRONY_MODEL") == "1"           # experimental; the page doesn't show it
 QUAD_URL = "https://app.quadrillion.ai/v1/models/rayouf/qwen-word-affect-senses/predict"
 IRONY_URL = "https://app.quadrillion.ai/v1/models/rayouf/word-feel-irony/predict"  # experimental
 QUAD_KEY = os.environ.get("QUADRILLION_KEY", "")
@@ -191,7 +205,7 @@ def read(text, full=True):
     with ThreadPoolExecutor(3) as pool:
         fq = pool.submit(quad_scores, text)
         fm = pool.submit(meanings, text) if full else None  # scores only: no Claude, no irony
-        fi = pool.submit(irony, text) if full else None
+        fi = pool.submit(irony, text) if full and USE_IRONY_MODEL else None
         out, errors = [], {}
         try:
             scores = fq.result()
@@ -244,31 +258,106 @@ def read(text, full=True):
     return {"words": out, "errors": errors, "irony": ir, "claude_irony": cl.get("irony")}
 
 # ---------------------------------------------------------------- HTTP
+# ---------------------------------------------------------------- limits
+# Counts only, in memory: no sentence and no address is written anywhere.
+_lock = threading.Lock()
+_hits = {}            # (visitor, kind) -> recent request times
+_day = [0.0, 0]       # [day start, full reads today]
+
+def allowed(visitor, full):
+    now = time.time()
+    with _lock:
+        if len(_hits) > 20000:
+            _hits.clear()
+        q = _hits.setdefault((visitor, full), deque())
+        while q and now - q[0] > 3600:
+            q.popleft()
+        if len(q) >= (READS_PER_HOUR if full else SCORES_PER_HOUR):
+            return "You've read a lot of sentences in the last hour. Try again in a little while."
+        if full:
+            if now - _day[0] > 86400:
+                _day[0], _day[1] = now, 0
+            if _day[1] >= READS_PER_DAY:
+                return "Felt Type has read all the sentences it can for today. Come back tomorrow."
+            _day[1] += 1
+        q.append(now)
+    return None
+
+_cache = {}  # served file -> (bytes, gzipped bytes)
+def load(name):
+    if name not in _cache:
+        raw = (HERE / name).read_bytes()
+        _cache[name] = (raw, gzip.compress(raw, 6))
+    return _cache[name]
+
+def csp():
+    # Only the page's own script may run (pinned by its hash), it may only talk to this server,
+    # and other sites can't frame it. Styles and fonts may also come from Google Fonts.
+    page = (HERE / "page.html").read_text()
+    script = re.search(r"<script>(.*?)</script>", page, re.S).group(1)
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    return "; ".join([
+        "default-src 'none'",
+        f"script-src 'sha256-{digest}'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src https://fonts.gstatic.com",
+        "connect-src 'self'",
+        "img-src 'self' data:",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ])
+CSP = csp()
+PUBLIC = HOST != "127.0.0.1"
+PUBLIC_ERRORS = {"scores": "The word model isn't answering right now, so the numbers are missing.",
+                 "meaning": "The meaning reader isn't answering right now. Try again in a moment."}
+
 class Handler(SimpleHTTPRequestHandler):
+    timeout = 20  # drop connections that stall
+
     def log_message(self, *a):  # no request logging: sentences never touch disk or console
         pass
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if PUBLIC:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         super().end_headers()
 
     def do_GET(self):
         path = self.path.split("?")[0]
         name = SERVED.get(path)
-        ref = re.fullmatch(r"/refs/([a-z0-9-]+\.(png|jpg))", path)
-        if ref:  # reference images for the References panel
-            name = "refs/" + ref.group(1)
         if not name or not (HERE / name).is_file():
             return self.send_error(404)
-        body = (HERE / name).read_bytes()
-        ctype = {"html": "text/html; charset=utf-8", "json": "application/json", "png": "image/png", "jpg": "image/jpeg"}[name.rsplit(".", 1)[1]]
+        # online: files are read once and sent compressed; on your laptop: read fresh, so a pulled
+        # change shows on refresh
+        raw, packed = load(name) if PUBLIC and not MOCK else ((HERE / name).read_bytes(), None)
+        zipped = packed is not None and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        body = packed if zipped else raw
+        ctype = {"html": "text/html; charset=utf-8", "json": "application/json"}[name.rsplit(".", 1)[1]]
         self.send_response(200)
         self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-cache" if name.endswith(".html") else "public, max-age=86400")
+        if zipped:
+            self.send_header("Content-Encoding", "gzip")
+        if name.endswith(".html"):
+            self.send_header("Content-Security-Policy", CSP if PUBLIC else csp())
+        self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def visitor(self):
+        # Behind a host's proxy, the address it saw is the visitor; the first X-Forwarded-For entry
+        # can be made up by the visitor, so it is never trusted. Run locally, it's the socket's.
+        if HOST == "127.0.0.1":
+            return self.client_address[0]
+        cf = self.headers.get("CF-Connecting-IP")
+        xff = [p.strip() for p in (self.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+        return cf or (xff[-1] if xff else self.client_address[0])
 
     def do_POST(self):
         if self.path != "/api/read":
@@ -282,17 +371,27 @@ class Handler(SimpleHTTPRequestHandler):
             full = req.get("only") != "scores"
         except Exception:
             return self.send_error(400)
-        res = read(text, full) if text else {"words": [], "errors": {}}
+        status, res = 200, {"words": [], "errors": {}}
+        if text:
+            visitor = self.visitor()
+            limit = None if MOCK else allowed(visitor, full)
+            if limit:
+                status, res = 429, {"words": [], "errors": {"limit": limit}}
+            else:
+                res = read(text, full)
+                if PUBLIC:  # visitors see a plain message, never error details from the services
+                    res["errors"] = {k: PUBLIC_ERRORS.get(k, "Something went wrong.") for k in res.get("errors", {})}
         body = json.dumps(res).encode()
-        self.send_response(200)
+        self.send_response(status)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
 if __name__ == "__main__":
-    print(f"Font Space live: http://localhost:{PORT}" + ("   (MOCK mode)" if MOCK else ""))
+    print(f"Felt Type live: http://localhost:{PORT}" + ("   (MOCK mode)" if MOCK else ""))
     if not MOCK:
         print("  scores :", "ready" if QUAD_KEY else "QUADRILLION_KEY not set")
         print("  meaning:", "ready" if CLAUDE else "off")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
