@@ -1,0 +1,30 @@
+# Felt Sans
+
+A free font that knows how words feel. Type a feeling and its letters change: *cold* shivers,
+*heavy* sags, *vanish* disappears, and *oh great* rolls its eyes.
+
+- `index.html`: a page to try it and download it. It's fully static (no server, no keys), so it can
+  go on GitHub Pages or any host.
+- `fonts/FeltSans.ttf`: install this to use the font in apps.
+- `fonts/FeltSans.woff2`: for websites.
+- `build.py`: rebuilds the font from Archivo and `feelings.json` (`pip install fonttools brotli`).
+
+## How it works
+Felt Sans is an ordinary font file. It uses two standard OpenType features:
+
+1. **Contextual alternates (`calt`).** The font holds about 4,100 feeling words from Felt Type, their
+   common endings, and a set of phrases. When a listed word appears with no letter touching it, the
+   font swaps in that word's styled letters. Phrases are checked first, so context can change a
+   word: "cold" shivers, "cold shoulder" turns aloof.
+2. **A motion axis (`MOVE`, 0–100).** Every styled letter has two poses. Animating the axis with CSS
+   makes the words move; apps that can't animate show the first pose.
+
+## Limits
+- A font can't read. It only knows the words and phrases written into it.
+- Some apps turn contextual alternates off, and some split text into separate runs; the styles
+  won't appear there.
+- Motion needs a web page (CSS animation of `font-variation-settings`).
+
+## License
+Built from Archivo by the Archivo Project Authors, under the SIL Open Font License 1.1 (`OFL.txt`).
+Felt Sans is released under the same license.

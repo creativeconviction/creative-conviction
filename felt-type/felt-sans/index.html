@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Felt Sans</title>
+<meta name="description" content="A free font that knows how words feel. Type a feeling and the letters change, in any app that uses fonts.">
+<style>
+@font-face { font-family: 'Felt Sans'; src: url('fonts/FeltSans.woff2') format('woff2'); font-display: block; }
+:root { --paper: #fff; --ink: #0b0b0c; --mute: #6c6b72; --faint: #e4e3e8; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0f0f10; --ink: #f2f1f4; --mute: #9a99a1; --faint: #2a2a2e; }
+}
+:root[data-theme="dark"] { --paper: #0f0f10; --ink: #f2f1f4; --mute: #9a99a1; --faint: #2a2a2e; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 'Felt Sans', system-ui, sans-serif; }
+.page { max-width: 1080px; margin: 0 auto; padding: 40px 16px 80px; }
+h1 { font-size: clamp(48px, 9vw, 104px); line-height: 0.95; margin: 0 0 14px; letter-spacing: -0.02em; }
+.lede { font-size: 20px; color: var(--mute); max-width: 40ch; margin: 0 0 28px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
+button, a.btn { font: 600 14px/1 system-ui, sans-serif; letter-spacing: 0.02em; padding: 11px 16px; border-radius: 4px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; }
+button.solid, a.btn.solid { background: var(--ink); color: var(--paper); }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+label.size { font: 400 13px system-ui, sans-serif; color: var(--mute); display: flex; gap: 8px; align-items: center; }
+textarea { width: 100%; min-height: 260px; resize: vertical; border: 1px solid var(--faint); border-radius: 6px; padding: 20px; background: var(--paper); color: var(--ink);
+  font: 400 var(--size, 56px)/1.35 'Felt Sans'; font-feature-settings: "calt" 1; }
+textarea:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.moving textarea, .moving .styles b { animation: felt var(--speed, 1.1s) ease-in-out infinite alternate; }
+@keyframes felt { from { font-variation-settings: "MOVE" 0; } to { font-variation-settings: "MOVE" 100; } }
+@media (prefers-reduced-motion: reduce) { .moving textarea, .moving .styles b { animation: none; } }
+.tries { font: 400 13px system-ui, sans-serif; color: var(--mute); margin: 10px 0 0; }
+.tries button { padding: 6px 10px; font-size: 13px; border-color: var(--faint); margin: 4px 4px 0 0; }
+h2 { font-size: 30px; margin: 64px 0 12px; }
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.styles div { border: 1px solid var(--faint); border-radius: 6px; padding: 14px 16px; }
+.styles div { overflow: hidden; }
+.styles b { display: block; font-size: 30px; font-weight: 400; line-height: 1.3; }
+.styles span { font: 400 13px/1.4 system-ui, sans-serif; color: var(--mute); }
+p, li { max-width: 68ch; }
+.fine { font: 400 13px/1.5 system-ui, sans-serif; color: var(--mute); }
+pre { background: var(--faint); border-radius: 6px; padding: 14px; overflow-x: auto; font-size: 13px; }
+code { font-family: ui-monospace, Menlo, monospace; }
+</style>
+
+<div class="page moving" id="page">
+  <h1>Felt Sans</h1>
+  <p class="lede">A free font that knows how words feel. Type a feeling and its letters change: cold shivers, heavy sags, vanish disappears.</p>
+
+  <div class="bar">
+    <button id="motion" aria-pressed="true">Motion on</button>
+    <label class="size">Size <input id="size" type="range" min="24" max="120" value="56"></label>
+    <label class="size">Speed <input id="speed" type="range" min="3" max="30" value="22"></label>
+    <a class="btn solid" href="fonts/FeltSans.ttf" download>Download the font</a>
+  </div>
+  <textarea id="pad" spellcheck="false" aria-label="Type in Felt Sans">She gave me the cold shoulder, so I stood in the cold rain with a heavy heart. Oh great, now my phone will vanish too.</textarea>
+  <p class="tries">Try:
+    <button data-t="the coffee is cold but she was cold to me">cold</button>
+    <button data-t="oh great, another meeting. yeah right, so much fun">sarcasm</button>
+    <button data-t="I was falling, then I started to rise and float away">fall and rise</button>
+    <button data-t="the glass will shatter and break into pieces">break</button>
+    <button data-t="SHUT UP and stop screaming at me">shout</button>
+    <button data-t="the ghost will fade and vanish into nothing">vanish</button>
+  </p>
+
+  <h2>What it knows</h2>
+  <p>About 4,100 words and a set of phrases, each in one of ten styles.</p>
+  <div class="styles">
+    <div><b>cold shiver</b><span>Shiver: nervous, cold, jittery words</span></div>
+    <div><b>heavy sink</b><span>Sag: heavy, falling, dark words</span></div>
+    <div><b>rise light</b><span>Lift: rising, light, growing words</span></div>
+    <div><b>scream rage</b><span>Shout: loud, harsh, angry words</span></div>
+    <div><b>quiet tiny</b><span>Hush: quiet, small, lonely words</span></div>
+    <div><b>fade vanish</b><span>Vanish: words that disappear</span></div>
+    <div><b>fast rush</b><span>Dash: fast, flowing, pulling words</span></div>
+    <div><b>shatter split</b><span>Crack: breaking, splitting words</span></div>
+    <div><b>dizzy spin</b><span>Wobble: spinning, twisting words</span></div>
+    <div><b>oh great</b><span>Eye-roll: stock sarcastic phrases</span></div>
+  </div>
+
+  <h2>Use it</h2>
+  <ul>
+    <li><b>In apps</b> (Figma, Keynote, Word, Pages): download the font, install it, and type. The styles appear on their own; the motion needs a web page.</li>
+    <li><b>On a website</b>, with motion:</li>
+  </ul>
+  <pre><code>@font-face { font-family: 'Felt Sans'; src: url('FeltSans.woff2') format('woff2'); }
+.felt { font-family: 'Felt Sans'; animation: felt 1.1s ease-in-out infinite alternate; }
+@keyframes felt { from { font-variation-settings: "MOVE" 0; } to { font-variation-settings: "MOVE" 100; } }</code></pre>
+
+  <h2>How it works</h2>
+  <p>Felt Sans is an ordinary font file with no app or code inside. It uses two standard font features:</p>
+  <ul>
+    <li><b>Contextual alternates.</b> The font holds a list of words and rules like “when c, o, l, d appear with no letter on either side, use the shivering letters”. Phrases are checked first, so “cold shoulder” looks aloof while “cold” on its own shivers, and “oh great” rolls its eyes.</li>
+    <li><b>A motion axis.</b> Every styled letter is drawn in two poses. The font can sit anywhere between them, and a web page can slide back and forth to make the words move.</li>
+  </ul>
+  <p>The word lists come from Felt Type, which uses AI to read whole sentences live. A font can’t read: it only knows the words and phrases written into it, so it can’t tell sarcasm it hasn’t seen before. Some apps switch contextual alternates off, and the styles won’t appear there.</p>
+  <p class="fine">Felt Sans is built from Archivo by the Archivo Project Authors and is free to use under the SIL Open Font License 1.1.</p>
+</div>
+
+<script>
+const page = document.getElementById('page'), pad = document.getElementById('pad'), motion = document.getElementById('motion');
+motion.addEventListener('click', () => {
+  const on = page.classList.toggle('moving');
+  motion.setAttribute('aria-pressed', on); motion.textContent = on ? 'Motion on' : 'Motion off';
+});
+document.getElementById('size').addEventListener('input', e => pad.style.setProperty('--size', e.target.value + 'px'));
+document.getElementById('speed').addEventListener('input', e => page.style.setProperty('--speed', ((33 - e.target.value) / 10) + 's'));  // right = faster
+document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { pad.value = b.dataset.t; pad.focus(); }));
+</script>
