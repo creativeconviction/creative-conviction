@@ -3,7 +3,7 @@
 A free font that knows how words feel.
 
 ![Felt Sans preview](preview.png)
- Type a feeling and its letters change: *cold* shivers,
+Type a feeling and its letters change: *cold* shivers,
 *heavy* sags, *vanish* disappears, and *oh great* rolls its eyes.
 
 - `index.html`: a page to try it and download it. It's fully static (no server, no keys), so it can
