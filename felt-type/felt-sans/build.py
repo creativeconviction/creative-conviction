@@ -37,7 +37,7 @@ LETTERS = [chr(c) for c in range(ord("a"), ord("z") + 1)] + [chr(c) for c in ran
 
 # Which Felt Type feelings become which font style.
 STYLE_OF = {
-    "tremble": "shiver", "irk": "shiver", "pulse": "shiver", "rain": "shiver",
+    "tremble": "shiver", "irk": "shiver", "pulse": "lift", "rain": "shiver",
     "fall": "sag", "sink": "sag", "heavy": "sag", "dark": "sag",
     "rise": "lift", "light": "lift", "grow": "lift", "open": "lift",
     "harsh": "shout", "against": "shout",
@@ -65,16 +65,18 @@ PHRASES = {
 # Ten styles. Each gives the Archivo weight/width to draw from, and the two poses (MOVE 0 and 100).
 # A pose: dx, dy (font units), rot (degrees), skew (degrees), scale, noise (roughness in units).
 STYLES = {
-    "shiver":  dict(axes=(500, 100), a=dict(jit=14, rot=2.0, noise=5),  b=dict(jit=26, rot=4.0, noise=9)),
-    "sag":     dict(axes=(900, 112), a=dict(dy=(-40, -110), rot=2.5),   b=dict(dy=(-170, -300), rot=5)),
-    "lift":    dict(axes=(200, 100), a=dict(dy=(40, 110), rot=2),       b=dict(dy=(160, 280), rot=4)),
-    "shout":   dict(axes=(900, 125), scale=1.12, a=dict(rot=4),         b=dict(rot=-4, grow=1.06)),
-    "hush":    dict(axes=(150, 70), scale=0.8, a=dict(),                b=dict(grow=0.82)),
-    "vanish":  dict(axes=(300, 100), a=dict(),                          b=dict(grow=0.02)),
-    "dash":    dict(axes=(700, 120), a=dict(skew=14),                   b=dict(skew=26, dx=40)),
-    "crack":   dict(axes=(800, 100), a=dict(dy=(-45, 45)),              b=dict(dy=(-120, 120), rot=3)),
-    "wobble":  dict(axes=(600, 100), a=dict(rot=8, alt=True),           b=dict(rot=-8, alt=True)),
-    "eyeroll": dict(axes=(400, 100), a=dict(skew=-14),                  b=dict(skew=-22, dy=(50, 70))),
+    # Big enough to read as a feeling even standing still (most apps can't animate), but kept
+    # inside the font's line height (+1100 / -410 units) so nothing gets cut off.
+    "shiver":  dict(axes=(500, 100), a=dict(jit=40, rot=8, noise=9),    b=dict(jit=60, rot=12, noise=14)),
+    "sag":     dict(axes=(900, 125), a=dict(dy=(-60, -190), rot=9),     b=dict(dy=(-120, -190), rot=14)),
+    "lift":    dict(axes=(100, 100), a=dict(dy=(60, 200), rot=6),       b=dict(dy=(140, 220), rot=10)),
+    "shout":   dict(axes=(900, 125), scale=1.4, a=dict(rot=5),          b=dict(rot=-5, grow=1.08)),
+    "hush":    dict(axes=(100, 62), scale=0.62, a=dict(dy=(-10, 10)),   b=dict(grow=0.85)),
+    "vanish":  dict(axes=(100, 100), scale=0.7, track=1.9, a=dict(),    b=dict(grow=0.02)),
+    "dash":    dict(axes=(800, 125), a=dict(skew=30, dx=30),            b=dict(skew=42, dx=110)),
+    "crack":   dict(axes=(900, 100), a=dict(dy=(-150, 150), rot=7),     b=dict(dy=(-190, 190), rot=12)),
+    "wobble":  dict(axes=(600, 100), a=dict(rot=20, alt=True),          b=dict(rot=-20, alt=True)),
+    "eyeroll": dict(axes=(400, 100), a=dict(skew=-26, dy=(20, 60)),     b=dict(skew=-34, dy=(80, 120))),
 }
 
 
@@ -173,8 +175,10 @@ def main():
             src = instance(*spec["axes"])
             for ch in LETTERS:
                 g = names[ch]
-                adv = round(src["hmtx"][g][0] * spec.get("scale", 1.0))
+                adv = round(src["hmtx"][g][0] * spec.get("scale", 1.0) * spec.get("track", 1.0))
                 m = pose_matrix(spec[which], ch, style, src["hmtx"][g][0], spec.get("scale", 1.0))
+                if spec.get("track"):  # wide letter spacing: centre the letter in its wider box
+                    m = m[:4] + (m[4] + (adv - src["hmtx"][g][0] * spec.get("scale", 1.0)) / 2, m[5])
                 new = f"{g}.{style}"
                 glyf[new] = draw(src, g, m, spec[which].get("noise", 0), style + ch)
                 hmtx[new] = (adv, 0)
