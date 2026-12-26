@@ -44,8 +44,15 @@ QUAD_KEY = os.environ.get("QUADRILLION_KEY", "")
 MOCK = os.environ.get("MOCK") == "1"  # offline rehearsal: fake scores and meanings
 MODEL = "claude-opus-5-5"
 MAX_CHARS = 200
-SERVED = {"/": "page.html", "/page.html": "page.html", "/fonts.json": "fonts.json",
-          "/match.json": "match.json", "/senses.json": "senses.json", "/eval.json": "eval.json"}
+# The only files the server sends. "/" is Felt Sans (the font people can download, no AI needed);
+# "/type" is Felt Type, the research behind it.
+SERVED = {"/": "../felt-sans/index.html", "/fonts/FeltSans.woff2": "../felt-sans/fonts/FeltSans.woff2",
+          "/fonts/FeltSans.ttf": "../felt-sans/fonts/FeltSans.ttf", "/preview.png": "../felt-sans/preview.png",
+          "/type": "page.html", "/page.html": "page.html",
+          "/fonts.json": "fonts.json", "/match.json": "match.json", "/senses.json": "senses.json",
+          "/eval.json": "eval.json"}
+CTYPES = {"html": "text/html; charset=utf-8", "json": "application/json", "woff2": "font/woff2",
+          "ttf": "font/ttf", "png": "image/png"}
 
 try:
     import anthropic
@@ -290,24 +297,24 @@ def load(name):
         _cache[name] = (raw, gzip.compress(raw, 6))
     return _cache[name]
 
-def csp():
+def csp(name="page.html"):
     # Only the page's own script may run (pinned by its hash), it may only talk to this server,
     # and other sites can't frame it. Styles and fonts may also come from Google Fonts.
-    page = (HERE / "page.html").read_text()
+    page = (HERE / name).read_text()
     script = re.search(r"<script>(.*?)</script>", page, re.S).group(1)
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     return "; ".join([
         "default-src 'none'",
         f"script-src 'sha256-{digest}'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src https://fonts.gstatic.com",
+        "font-src 'self' https://fonts.gstatic.com",
         "connect-src 'self'",
         "img-src 'self' data:",
         "base-uri 'none'",
         "form-action 'none'",
         "frame-ancestors 'none'",
     ])
-CSP = csp()
+CSP = {n: csp(n) for n in set(SERVED.values()) if n.endswith(".html")}
 PUBLIC = HOST != "127.0.0.1"
 PUBLIC_ERRORS = {"scores": "The word model isn't answering right now, so the numbers are missing.",
                  "meaning": "The meaning reader isn't answering right now. Try again in a moment."}
@@ -337,14 +344,14 @@ class Handler(SimpleHTTPRequestHandler):
         raw, packed = load(name) if PUBLIC and not MOCK else ((HERE / name).read_bytes(), None)
         zipped = packed is not None and "gzip" in (self.headers.get("Accept-Encoding") or "")
         body = packed if zipped else raw
-        ctype = {"html": "text/html; charset=utf-8", "json": "application/json"}[name.rsplit(".", 1)[1]]
+        ctype = CTYPES[name.rsplit(".", 1)[1]]
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-cache" if name.endswith(".html") else "public, max-age=86400")
         if zipped:
             self.send_header("Content-Encoding", "gzip")
         if name.endswith(".html"):
-            self.send_header("Content-Security-Policy", CSP if PUBLIC else csp())
+            self.send_header("Content-Security-Policy", CSP[name] if PUBLIC else csp(name))
         self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()

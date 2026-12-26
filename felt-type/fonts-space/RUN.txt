@@ -6,7 +6,8 @@ FELT TYPE - run it on your laptop
                                           then pip install -r requirements.txt)
 2. Keys: QUADRILLION_KEY in ~/.zshrc, and Claude via  ant auth login  (or ANTHROPIC_API_KEY).
    Never paste keys into chat, code or GitHub.
-3. Start:   python3 server.py      then open http://localhost:8000
+3. Start:   python3 server.py      then open http://localhost:8000 (Felt Sans, the font)
+   and http://localhost:8000/type (Felt Type, the research)
    It should say  scores : ready  and  meaning: ready.
 
 Rehearse with no internet:   MOCK=1 python3 server.py

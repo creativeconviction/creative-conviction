@@ -270,6 +270,15 @@ section.proof { display: block; }
 }
 .fx { display: inline-block; position: relative; white-space: nowrap; isolation: isolate; }
 .l { display: inline-block; white-space: pre; transform-origin: 50% 70%; }
+nav.top { font: 400 14px var(--display); margin: 0 0 28px; } nav.top a { color: var(--ink); }
+h2.deeper-h { font: 800 clamp(22px, 2.3vw, 30px)/1.15 var(--display); letter-spacing: -0.01em; margin: 80px 0 6px; }
+p.deeper-p { font: 400 16px/1.5 var(--display); color: var(--mute); margin: 0 0 18px; }
+details.deeper { border-top: 1px solid var(--faint); }
+details.deeper:last-of-type { border-bottom: 1px solid var(--faint); }
+details.deeper > summary { cursor: pointer; padding: 20px 0; font: 700 21px/1.2 var(--display); list-style: none; display: flex; justify-content: space-between; }
+details.deeper > summary::after { content: '+'; font-weight: 400; }
+details.deeper[open] > summary::after { content: '–'; }
+details.deeper > summary::-webkit-details-marker { display: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .plush { font-family: 'Nunito', 'Arial Rounded MT Bold', var(--display); text-shadow: 0 0 0.14em var(--halo); }
@@ -369,11 +378,21 @@ section.proof { display: block; }
 /* felt motion: end */
 /* The typeface is the word's own pick: motion may move and resize letters, never swap the font or its weight. */
 .word .fx, .word .fx .l, .mapword .fx, .mapword .fx .l { font-family: inherit !important; font-weight: inherit !important; font-stretch: inherit !important; }
+nav.top { font: 400 14px var(--display); margin: 0 0 28px; } nav.top a { color: var(--ink); }
+h2.deeper-h { font: 800 clamp(22px, 2.3vw, 30px)/1.15 var(--display); letter-spacing: -0.01em; margin: 80px 0 6px; }
+p.deeper-p { font: 400 16px/1.5 var(--display); color: var(--mute); margin: 0 0 18px; }
+details.deeper { border-top: 1px solid var(--faint); }
+details.deeper:last-of-type { border-bottom: 1px solid var(--faint); }
+details.deeper > summary { cursor: pointer; padding: 20px 0; font: 700 21px/1.2 var(--display); list-style: none; display: flex; justify-content: space-between; }
+details.deeper > summary::after { content: '+'; font-weight: 400; }
+details.deeper[open] > summary::after { content: '–'; }
+details.deeper > summary::-webkit-details-marker { display: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .word .fam b { color: var(--ink); font-weight: 400; }
 </style>
 
 <div class="page">
+  <nav class="top"><a href="./">← Felt Sans, the free font</a></nav>
   <header>
     <div>
       <h1>Felt Type</h1>
@@ -384,7 +403,7 @@ section.proof { display: block; }
   <div class="part">
     <span class="part-n">01</span>
     <h2>Every word finds its typeface</h2>
-    <p>Write a sentence and press Set it. Click a word to try its other fonts, or double-click it to see what it makes people feel and sense. The Senses buttons show which words you can see, hear, touch, smell or taste.</p>
+    <p>Type a sentence and press Set it. Click a word for other fonts. Double-click it to see how it feels.</p>
   </div>
 
   <div class="write">
@@ -414,6 +433,9 @@ section.proof { display: block; }
   <div class="stage" id="stage" data-sense="off" aria-live="polite"></div>
   <div class="alts" id="alts"></div>
 
+  <h2 class="deeper-h">Go deeper</h2>
+  <p class="deeper-p">How the words above get their fonts, and what the AI reads.</p>
+  <details class="deeper"><summary>Sarcasm: how meaning changes in a sentence</summary>
   <section class="context" aria-labelledby="ctx-h">
     <div class="part">
       <span class="part-n">02</span>
@@ -455,6 +477,8 @@ section.proof { display: block; }
     <div class="ctx-pick" id="ctx-pick"></div>
     <div id="ctx"></div>
   </section>
+  </details>
+  <details class="deeper"><summary>Words that fight</summary>
 
   <section class="clash" aria-labelledby="clash-h">
     <div class="part">
@@ -471,6 +495,8 @@ section.proof { display: block; }
     <div id="clash"></div>
     <p class="sense-note" style="margin-left:0">Type any two words, or pick an oxymoron. Each word picks its own typeface and motion; the pair collides because their meanings pull in opposite directions.</p>
   </section>
+  </details>
+  <details class="deeper"><summary>The map of 619 fonts</summary>
 
   <section class="map" aria-labelledby="map-h">
     <div class="part">
@@ -497,6 +523,8 @@ section.proof { display: block; }
       </div>
     </div>
   </section>
+  </details>
+  <details class="deeper"><summary>Can a machine see how a font feels?</summary>
 
   <section class="proof" aria-labelledby="proof-h">
     <div class="part">
@@ -520,6 +548,7 @@ section.proof { display: block; }
       </div>
     </div>
   </section>
+  </details>
 
   <section class="how" aria-labelledby="how-h">
     <h2 id="how-h">How this was made</h2>
@@ -527,7 +556,7 @@ section.proof { display: block; }
     <h3>1. A map of fonts and words</h3>
     <p>A small program drew all 619 Google Fonts as pictures of the same made-up words, so only the letter shapes differ. CLIP, an AI from OpenAI that learned from 400 million captioned images, puts those pictures and 38,000 English words into one shared embedding space, a map where things that go together sit close. Each word gets the font closest to it, and its next seven are the alternatives you see when you click it.</p>
     <h3>2. Teaching the map how people feel about fonts</h3>
-    <p>I trained a small layer on top of CLIP using Google Fonts’ ratings from people on 20 feelings, such as calm and playful. It sets the directions of the font map, and the chart above shows how much it helped: agreement with people went from 0.16 to 0.56 on fonts it had never seen.</p>
+    <p>I trained a small layer on top of CLIP using Google Fonts’ ratings from people on 20 feelings, such as calm and playful. It sets the directions of the font map, and the chart in “Can a machine see how a font feels?” shows how much it helped: agreement with people went from 0.16 to 0.56 on fonts it had never seen.</p>
     <h3>3. A model of what words make you feel and sense</h3>
     <p>I fine-tuned a small open language model, Qwen2.5 with 1.5 billion parameters, on four published studies in which people rated thousands of words: how pleasant, energetic and powerful they feel, and how much they bring up sight, sound, touch, smell and taste. It reads the whole sentence, so the same word can score differently in different sentences. Tested on a separate study, it agreed with people about which sentence makes a word feel more sensory 63 to 70 percent of the time, where a model that only sees the word can do no better than 50. Its scores drive the Senses buttons and the numbers under each word.</p>
     <h3>4. Meaning, motion and sarcasm</h3>

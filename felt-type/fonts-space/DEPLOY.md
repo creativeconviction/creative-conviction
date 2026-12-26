@@ -10,11 +10,12 @@ to read each sentence. The server holds the keys; visitors' browsers only ever t
 - **Set spending limits** in the Claude Console and in Quadrillion, so a bad day can't cost much.
 
 ## 2. Deploy on Render (free plan)
-1. Sign in at render.com with GitHub and give it access to the `creative-conviction` repository.
+1. Sign in at render.com with GitHub and give it access to the `felt-types` repository.
 2. New → Blueprint → pick the repository. Render reads `render.yaml` and creates the `felt-type` service.
 3. When it asks, paste `QUADRILLION_KEY` and `ANTHROPIC_API_KEY`. They are stored as secrets on Render,
    never in the code or on GitHub.
-4. Deploy. Your site will be at `https://felt-type.onrender.com` (or similar).
+4. Deploy. Your site will be at `https://felt-type.onrender.com` (or similar): Felt Sans, the free
+   font, on the front page, and Felt Type at `/type`. Felt Sans works even if the keys are missing.
 5. Optional: Settings → Custom Domains to use your own address, such as `felt.yoursite.com`.
 
 The free plan sleeps after about 15 minutes without visitors; the next visit takes a little under a
