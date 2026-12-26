@@ -70,16 +70,16 @@ nav.top a, p a { color: var(--ink); }
   <h2>What it knows</h2>
   <p>About 4,100 hand-picked feeling words, 1,300 more chosen by a word model, their usual endings, and a set of phrases, each in one of ten styles.</p>
   <div class="styles">
-    <div><b>cold shiver</b><span>Shiver: nervous, cold, jittery words</span></div>
-    <div><b>heavy sink</b><span>Sag: heavy, falling, dark words</span></div>
-    <div><b>rise light</b><span>Lift: rising, light, growing words</span></div>
-    <div><b>scream rage</b><span>Shout: loud, harsh, angry words</span></div>
-    <div><b>quiet tiny</b><span>Hush: quiet, small, lonely words</span></div>
-    <div><b>fade vanish</b><span>Vanish: words that disappear</span></div>
-    <div><b>fast rush</b><span>Dash: fast, flowing, pulling words</span></div>
-    <div><b>shatter split</b><span>Crack: breaking, splitting words</span></div>
-    <div><b>dizzy spin</b><span>Wobble: spinning, twisting words</span></div>
-    <div><b>oh great</b><span>Eye-roll: stock sarcastic phrases</span></div>
+    <div><b>cold shiver</b><span>Shiver: nervous, cold words. Mansalva, shaken</span></div>
+    <div><b>heavy sink</b><span>Sag: heavy, falling, dark words. Rubik Wet Paint</span></div>
+    <div><b>beautiful</b><span>Lift: lovely, rising, light words. Playball</span></div>
+    <div><b>scream rage</b><span>Shout: loud, angry words. Bungee</span></div>
+    <div><b>quiet tiny</b><span>Hush: quiet, small, lonely words. Poiret One</span></div>
+    <div><b>fade vanish</b><span>Vanish: words that disappear. Poiret One, spaced</span></div>
+    <div><b>fast rush</b><span>Dash: fast, flowing words. Racing Sans One</span></div>
+    <div><b>shatter split</b><span>Crack: breaking words. Rubik Glitch</span></div>
+    <div><b>dizzy spin</b><span>Wobble: spinning, bouncing words. Sniglet</span></div>
+    <div><b>oh great</b><span>Eye-roll: sarcastic phrases. Caveat</span></div>
   </div>
 
   <h2>Use it</h2>
@@ -92,14 +92,14 @@ nav.top a, p a { color: var(--ink); }
 @keyframes felt { from { font-variation-settings: "MOVE" 0; } to { font-variation-settings: "MOVE" 100; } }</code></pre>
 
   <h2>How it works</h2>
-  <p>Felt Sans is an ordinary font file with no app or code inside. It uses two standard font features:</p>
+  <p>Felt Sans is an ordinary font file with no app or code inside. Inside it are ten typefaces: plain words are Archivo, and each feeling has its own (listed above). It uses two standard font features to switch between them:</p>
   <ul>
     <li><b>Contextual alternates.</b> The font holds a list of words and rules like “when c, o, l, d appear with no letter on either side, use the shivering letters”. Phrases are checked first, so “cold shoulder” looks aloof while “cold” on its own shivers, and “oh great” rolls its eyes.</li>
     <li><b>A motion axis.</b> Every styled letter is drawn in two poses. The font can sit anywhere between them, and a web page can slide back and forth to make the words move.</li>
   </ul>
   <p><b>Where the words come from.</b> The motion styles (crack, dash, wobble, vanish, hush) use hand-picked lists from Felt Type. For the rest, a language model fine-tuned on four research datasets of how people rate words (Warriner, Glasgow, Lancaster, GoEmotions) scored the 100,000 most common English words for how happy, agitated and in control each one feels. The 1,300 new words it rated most strongly became shout, shiver, sag or lift. The model knows how a word feels, not how it moves, which is why the motion styles stay hand-picked. It makes some odd calls.</p>
   <p><a href="type">Felt Type</a>, the research this comes from, uses AI to read whole sentences live. A font can’t read: it only knows the words and phrases written into it, so it can’t tell sarcasm it hasn’t seen before. Some apps switch contextual alternates off, and the styles won’t appear there.</p>
-  <p class="fine">Felt Sans is built from Archivo by the Archivo Project Authors and is free to use under the SIL Open Font License 1.1.</p>
+  <p class="fine">Felt Sans combines Archivo, Bungee, Caveat, Mansalva, Playball, Poiret One, Racing Sans One, Rubik Glitch, Rubik Wet Paint and Sniglet, all by their authors under the SIL Open Font License 1.1, and is free to use under the same license.</p>
 </div>
 
 <script>

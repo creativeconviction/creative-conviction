@@ -6,8 +6,9 @@
 How it works
 - Base: Archivo (SIL Open Font License), from ../fonts.
 - Ten styles (shiver, sag, lift, shout, hush, vanish, dash, crack, wobble, eyeroll). Each style is a
-  set of alternate letters a-z and A-Z, drawn from Archivo at its own weight and width, then moved,
-  tilted, scaled or roughened.
+  set of alternate letters a-z and A-Z taken from its own open-licensed typeface in sources/ (a
+  script for lift, dripping letters for sag, glitched letters for crack...), then moved, tilted,
+  scaled or roughened. Plain letters stay Archivo.
 - One variable axis, MOVE (0 to 100). At 0 each styled letter sits in one pose, at 100 in another,
   so animating MOVE on a web page makes the words move. In apps that can't animate, you still see
   the styled pose.
@@ -24,6 +25,7 @@ from pathlib import Path
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, SourceDescriptor
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.basePen import BasePen
+from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
@@ -65,18 +67,18 @@ PHRASES = {
 # Ten styles. Each gives the Archivo weight/width to draw from, and the two poses (MOVE 0 and 100).
 # A pose: dx, dy (font units), rot (degrees), skew (degrees), scale, noise (roughness in units).
 STYLES = {
-    # Big enough to read as a feeling even standing still (most apps can't animate), but kept
-    # inside the font's line height (+1100 / -410 units) so nothing gets cut off.
-    "shiver":  dict(axes=(500, 100), a=dict(jit=40, rot=8, noise=9),    b=dict(jit=60, rot=12, noise=14)),
-    "sag":     dict(axes=(900, 125), a=dict(dy=(-60, -190), rot=9),     b=dict(dy=(-120, -190), rot=14)),
-    "lift":    dict(axes=(100, 100), a=dict(dy=(60, 200), rot=6),       b=dict(dy=(140, 220), rot=10)),
-    "shout":   dict(axes=(900, 125), scale=1.4, a=dict(rot=5),          b=dict(rot=-5, grow=1.08)),
-    "hush":    dict(axes=(100, 62), scale=0.62, a=dict(dy=(-10, 10)),   b=dict(grow=0.85)),
-    "vanish":  dict(axes=(100, 100), scale=0.7, track=1.9, a=dict(),    b=dict(grow=0.02)),
-    "dash":    dict(axes=(800, 125), a=dict(skew=30, dx=30),            b=dict(skew=42, dx=110)),
-    "crack":   dict(axes=(900, 100), a=dict(dy=(-150, 150), rot=7),     b=dict(dy=(-190, 190), rot=12)),
-    "wobble":  dict(axes=(600, 100), a=dict(rot=20, alt=True),          b=dict(rot=-20, alt=True)),
-    "eyeroll": dict(axes=(400, 100), a=dict(skew=-26, dy=(20, 60)),     b=dict(skew=-34, dy=(80, 120))),
+    # Each style draws its letters from its own open-licensed typeface (sources/, all SIL Open Font
+    # License), then poses them. Kept inside the font's line height so nothing gets cut off.
+    "shiver":  dict(font="Mansalva.ttf", scale=1.1, a=dict(jit=28, rot=7, noise=5),  b=dict(jit=45, rot=11, noise=9)),
+    "sag":     dict(font="RubikWetPaint.ttf", scale=0.95, a=dict(dy=(-10, -60), rot=5), b=dict(dy=(-50, -100), rot=9)),
+    "lift":    dict(font="Playball.ttf", scale=1.25, a=dict(dy=(70, 70)),       b=dict(dy=(160, 160))),  # script joins: float as one
+    "shout":   dict(font="Bungee.ttf", scale=1.2, a=dict(rot=4),               b=dict(rot=-4, grow=1.07)),
+    "hush":    dict(font="PoiretOne.ttf", scale=0.72, a=dict(dy=(-10, 10)),    b=dict(grow=0.85)),
+    "vanish":  dict(font="PoiretOne.ttf", scale=0.75, track=1.8, a=dict(),     b=dict(grow=0.02)),
+    "dash":    dict(font="RacingSansOne.ttf", scale=1.1, a=dict(skew=10, dx=20), b=dict(skew=24, dx=90)),
+    "crack":   dict(font="RubikGlitch.ttf", scale=1.0, a=dict(dy=(-90, 90), rot=5), b=dict(dy=(-150, 150), rot=9)),
+    "wobble":  dict(font="Sniglet.ttf", scale=1.05, a=dict(rot=16, alt=True),  b=dict(rot=-16, alt=True)),
+    "eyeroll": dict(font="Caveat.ttf", scale=1.35, a=dict(skew=-8, dy=(10, 40)), b=dict(skew=-16, dy=(60, 100))),
 }
 
 
@@ -150,9 +152,11 @@ def pose_matrix(pose, letter, style, adv, base_scale):
 
 
 def draw(src_font, gname, matrix, noise, seed):
-    glyf = src_font["glyf"]
+    # Some letters are built from parts (an i is a dotless i plus a dot): flatten them first.
+    rec = DecomposingRecordingPen(src_font.getGlyphSet())
+    src_font.getGlyphSet()[gname].draw(rec)
     pen = TTGlyphPen(None)
-    glyf[gname].draw(NoisePen(TransformPen(pen, matrix), noise, seed), glyf)
+    rec.replay(NoisePen(TransformPen(pen, matrix), noise, seed))
     return pen.glyph()
 
 
@@ -172,15 +176,27 @@ def main():
         glyf, hmtx = f["glyf"], f["hmtx"]
         order = f.getGlyphOrder()
         for style, spec in STYLES.items():
-            src = instance(*spec["axes"])
+            src = TTFont(HERE / "sources" / spec["font"]) if "font" in spec else instance(*spec["axes"])
+            src_cmap = src.getBestCmap()
             for ch in LETTERS:
-                g = names[ch]
-                adv = round(src["hmtx"][g][0] * spec.get("scale", 1.0) * spec.get("track", 1.0))
-                m = pose_matrix(spec[which], ch, style, src["hmtx"][g][0], spec.get("scale", 1.0))
+                g, sg = names[ch], src_cmap[ord(ch)]
+                w = src["hmtx"][sg][0]
+                adv = round(w * spec.get("scale", 1.0) * spec.get("track", 1.0))
+                m = pose_matrix(spec[which], ch, style, w, spec.get("scale", 1.0))
                 if spec.get("track"):  # wide letter spacing: centre the letter in its wider box
-                    m = m[:4] + (m[4] + (adv - src["hmtx"][g][0] * spec.get("scale", 1.0)) / 2, m[5])
+                    m = m[:4] + (m[4] + (adv - w * spec.get("scale", 1.0)) / 2, m[5])
                 new = f"{g}.{style}"
-                glyf[new] = draw(src, g, m, spec[which].get("noise", 0), style + ch)
+                glyph = draw(src, sg, m, spec[which].get("noise", 0), style + ch)
+                # Letters that reach past their own space (a script f's long tail) would crash into
+                # their neighbours, since the source font's spacing rules don't come along. Make room.
+                glyph.recalcBounds(None)
+                if glyph.numberOfContours and (glyph.xMin < -120 or glyph.xMax > adv + 120):
+                    shift = max(0, -120 - glyph.xMin)
+                    m = m[:4] + (m[4] + shift, m[5])
+                    glyph = draw(src, sg, m, spec[which].get("noise", 0), style + ch)
+                    glyph.recalcBounds(None)
+                    adv = max(adv + shift, glyph.xMax - 120)
+                glyf[new] = glyph
                 hmtx[new] = (adv, 0)
                 if new not in order:
                     order.append(new)
@@ -219,7 +235,8 @@ def main():
     feelings = json.loads((HERE / "feelings.json").read_text())
     for feel, ws in feelings.items():
         for w in ws:
-            words.setdefault(w, STYLE_OF[feel])
+            if len(w) >= 3:  # "up", "go", "no" are too common to style
+                words.setdefault(w, STYLE_OF[feel])
     # Then the words the Felt Type word model styled (model_words.py). Hand-picked lists win.
     model = HERE / "model_words.json"
     n_model = 0
@@ -267,12 +284,16 @@ def main():
         name.setName(val, nid, 3, 1, 0x409)
     # The Open Font License: keep the original copyright line as it is, and say which license applies.
     name.removeNames(nameID=0)
-    name.setName("Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo). "
-                 "Felt Sans is a Modified Version of Archivo.", 0, 3, 1, 0x409)
+    lines = ["Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)."]
+    for fn in sorted({spec["font"] for spec in STYLES.values() if "font" in spec}):
+        lines.append(TTFont(HERE / "sources" / fn)["name"].getDebugName(0).strip().rstrip(".") + ".")
+    name.setName(" ".join(lines) + " Felt Sans is a Modified Version combining these fonts.", 0, 3, 1, 0x409)
     name.setName("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
                  "This license is available with a FAQ at: https://openfontlicense.org", 13, 3, 1, 0x409)
     name.setName("https://openfontlicense.org", 14, 3, 1, 0x409)
 
+    # Room for drips below and tall script letters above, so Windows apps don't cut them off.
+    vf["OS/2"].usWinAscent, vf["OS/2"].usWinDescent = 1150, 520
     vf.flavor = None  # Archivo came as woff2; the .ttf must be a real TrueType file
     vf.save(OUT / "FeltSans.ttf")
     vf.flavor = "woff2"

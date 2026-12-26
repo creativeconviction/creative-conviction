@@ -14,7 +14,10 @@ Type a feeling and its letters change: *cold* shivers,
 - `build.py`: rebuilds the font from Archivo and `feelings.json` (`pip install fonttools brotli`).
 
 ## How it works
-Felt Sans is an ordinary font file. It uses two standard OpenType features:
+Felt Sans is an ordinary font file. Plain words are Archivo; each feeling's letters come from its own
+open-licensed typeface (in `sources/`): Playball for lift, Rubik Wet Paint for sag, Bungee for shout,
+Rubik Glitch for crack, Mansalva for shiver, Poiret One for hush and vanish, Racing Sans One for dash,
+Sniglet for wobble and Caveat for the eye-roll. It uses two standard OpenType features:
 
 1. **Contextual alternates (`calt`).** The font holds about 4,100 hand-picked feeling words from Felt Type, 1,300 more chosen by the
    Felt Type word model (`model_words.py`), their
@@ -31,5 +34,5 @@ Felt Sans is an ordinary font file. It uses two standard OpenType features:
 - Motion needs a web page (CSS animation of `font-variation-settings`).
 
 ## License
-Built from Archivo by the Archivo Project Authors, under the SIL Open Font License 1.1 (`OFL.txt`).
-Felt Sans is released under the same license.
+Built from Archivo and nine other fonts, each by its authors under the SIL Open Font License 1.1
+(all copyright lines are in `OFL.txt`). Felt Sans is released under the same license.
