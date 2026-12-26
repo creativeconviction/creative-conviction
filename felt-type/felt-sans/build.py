@@ -216,6 +216,14 @@ def main():
     for feel, ws in feelings.items():
         for w in ws:
             words.setdefault(w, STYLE_OF[feel])
+    # Then the words the Felt Type word model styled (model_words.py). Hand-picked lists win.
+    model = HERE / "model_words.json"
+    n_model = 0
+    if model.exists():
+        for w, style in json.loads(model.read_text()).items():
+            if w not in words:
+                words[w] = style
+                n_model += 1
     # A font can't guess endings, so write the usual ones in: fall -> falls, falling, falled is
     # harmless (nobody types it). Listed words keep their own style.
     for w, style in list(words.items()):
@@ -262,7 +270,7 @@ def main():
     vf.save(OUT / "FeltSans.woff2")
     for p in masters:
         p.unlink()
-    print(f"{len(words)} words, {len(phrase_list)} phrases, {len(STYLES)} styles")
+    print(f"{len(words)} words ({n_model} chosen by the word model), {len(phrase_list)} phrases, {len(STYLES)} styles")
     for p in ("FeltSans.ttf", "FeltSans.woff2"):
         print(p, round((OUT / p).stat().st_size / 1024), "KB")
 
