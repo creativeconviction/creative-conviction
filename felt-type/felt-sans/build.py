@@ -261,8 +261,13 @@ def main():
     for nid, val in {1: "Felt Sans", 2: "Regular", 3: "Felt Sans; Regular", 4: "Felt Sans Regular",
                      6: "FeltSans-Regular", 16: "Felt Sans", 17: "Regular", 25: "FeltSans"}.items():
         name.setName(val, nid, 3, 1, 0x409)
-    name.setName("Felt Sans is based on Archivo by the Archivo Project Authors (Omnibus-Type), "
-                 "used under the SIL Open Font License 1.1.", 0, 3, 1, 0x409)
+    # The Open Font License: keep the original copyright line as it is, and say which license applies.
+    name.removeNames(nameID=0)
+    name.setName("Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo). "
+                 "Felt Sans is a Modified Version of Archivo.", 0, 3, 1, 0x409)
+    name.setName("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
+                 "This license is available with a FAQ at: https://openfontlicense.org", 13, 3, 1, 0x409)
+    name.setName("https://openfontlicense.org", 14, 3, 1, 0x409)
 
     vf.flavor = None  # Archivo came as woff2; the .ttf must be a real TrueType file
     vf.save(OUT / "FeltSans.ttf")
